@@ -67,8 +67,10 @@ Record each row's result inline: `PASS <date>`, or `FAIL <date> — <what happen
 > field to `entity_id` → renaming company 21 updated the ERP partner name in ~10s. Code fix on
 > main (company event fields = [entity_id]). Note: the aio-commerce-lib deploy reconcile did NOT
 > push the field change to the existing subscription (stayed at id across redeploys); Bodea was
-> fixed by a manual Admin edit — existing projects need a forced re-subscribe (AB-41 secondary
-> finding). Original diagnosis kept below for the record.
+> fixed by a manual Admin edit. The reason, found 2026-12-03 (AB-90): the app's version was not
+> raised with the field, and the library upgrades nothing when the version is the same
+> (`docs/eventing.md`, "Changing what an event carries"). Original diagnosis kept below for the
+> record.
 
 > Live on Bodea 2026-09-29: renamed company 21 to "Kukla Studios QA" in Commerce (REST PUT
 > succeeded); the ERP partner name did NOT update in 150s. Diagnosed: the company-saved event

@@ -29,6 +29,7 @@
     "docs:format:fix": "prettier --write --no-error-on-unmatched-pattern '**/*.md' \"!**/{CODE_OF_CONDUCT.md,COPYRIGHT,LICENSE,SECURITY.md,CONTRIBUTING.md,COPILOT-INSTRUCTIONS.md}\"",
     "postinstall": "npx aio-commerce-lib-app hooks postinstall",
     "preview": "parcel build --target preview --no-cache && python3 -m http.server --directory preview-dist 8978",
+    "registration:record": "npx aio-commerce-lib-app hooks postinstall && node scripts/registration.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },

@@ -1,8 +1,9 @@
 /*
  * The ERP's payment event (AB-26s, contract v14) is registered everywhere a handler must be to
  * run: the external event in app.commerce.config.ts, the action in its package, the generated
- * manifest the running actions read, the Admin history's Retry and label, and a version bump,
- * without which App Management never subscribes the new event on an installed store.
+ * manifest the running actions read, and the Admin history's Retry and label. That the change
+ * comes with a version bump, without which App Management never subscribes it on an installed
+ * store, is test/registered-app.test.js.
  */
 import { readFileSync } from "node:fs";
 
@@ -38,10 +39,6 @@ describe("Given the ERP's payment event", () => {
       JSON.parse(JSON.stringify(config.eventing)),
     );
     expect(manifest.metadata.version).toBe(config.metadata.version);
-  });
-
-  test("Then the app's version is 0.13.0, past 0.12.0, so the upgrade subscribes the payment event", () => {
-    expect(config.metadata.version).toBe("0.13.0");
   });
 
   test("Then the Admin history's Retry hands the event back to its own action", () => {

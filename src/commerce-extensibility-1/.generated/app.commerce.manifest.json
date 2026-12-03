@@ -650,7 +650,7 @@
     "displayName": "ERP Integration",
     "id": "commerce-erp-integration",
     "upgradeMode": "auto",
-    "version": "0.13.0"
+    "version": "0.14.0"
   },
   "webhooks": [
     {

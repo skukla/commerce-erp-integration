@@ -39,6 +39,28 @@ custom installation step (`src/installation/set-event-provider.js`) writes this 
 provider id with `PUT V1/eventing/updateConfiguration`. Only the first copy on a store does,
 since the field is one per store and cannot be read; removing that copy clears it.
 
+## Changing what an event carries
+
+Add the field in `app.commerce.config.ts`, raise `metadata.version` there, and run
+`npm run registration:record`. The next deploy to an installed store adds the field to the
+subscription it already has, in place: no event is lost and none is sent twice.
+
+Adobe's library (`@adobe/aio-commerce-lib-app` 2.0.0) does this, and only when the version
+changed; with the same version it answers "already-current" and leaves Commerce as it was. That
+is why the company event kept its old field in September 2026 and the order event's discount and
+tax fields reached no installed store before 0.14.0. `registered-app.json` records what the last
+version registered, and the tests fail when the app registers something else under a version that
+did not go up.
+
+Never take a field off an event, rename one, or change a provider's `key`; add the right field
+beside the wrong one. Commerce's update call merges fields and cannot remove one (Adobe, "REST
+endpoints for eventing"), so the library deletes the subscription and makes it again, and an event
+raised in between is lost. The same check refuses it. An event the app no longer wants can be removed whole.
+
+To see what a store has: `GET /V1/eventing/getEventSubscriptions`. A subscription edited by hand
+in Commerce Admin is not put right by a deploy, because the library compares its own record of the
+last install; uninstall and install the app again.
+
 ## Where to look when an event does not arrive
 
 In this order; each step names what it proves.

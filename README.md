@@ -46,7 +46,9 @@ and if so, where is it ledgered?
 No webhook: no ERP is asked while a buyer shops, so an ERP that is slow or away never breaks a
 cart. Orders are never held up at checkout: they reach the ERP after they are saved.
 
-**Changing a webhook or event after install.** A webhook REMOVED from the config is removed from
+**Changing a webhook or event after install.** Raise `metadata.version` in
+`app.commerce.config.ts` and run `npm run registration:record`; without both the tests fail, and
+no installed store gets the change (`docs/eventing.md`, "Changing what an event carries"). A webhook REMOVED from the config is removed from
 Commerce by an ordinary upgrade: measured on 2026-09-28, upgrading an install from 0.8.9 to
 0.9.1 took the two cart webhooks (contract price and discount ceiling, AB-26z) off the store
 (`GET V1/webhooks/list` listed both before the upgrade and none after). The same upgrade registered a NEW event (the

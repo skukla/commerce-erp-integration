@@ -9,7 +9,7 @@
  *
  * How it is recognised, from what Commerce answers rather than what the event carries (the
  * Invoice Saved subscription names entity_id, order_id, increment_id and state only,
- * app.commerce.config.ts; adding a field would need a redeploy and a reinstall):
+ * app.commerce.config.ts):
  *
  * - the order's payment was captured: a payment reference, so an amount paid and a gateway
  *   transaction (paymentReferenceOf). Nothing captured, no checkout invoice; the invoice is not

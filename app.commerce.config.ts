@@ -386,10 +386,10 @@ export default defineConfig({
               field("items[].qty_ordered"),
               field("items[].base_price"),
               // A cart price rule's discount on the row, sent to the ERP as the line's
-              // discount (AB-16l). Adding a field needs a redeploy and a reinstall.
+              // discount (AB-16l).
               field("items[].base_discount_amount"),
               // The row's tax, so a split order's part total includes it (the part total is
-              // lines + tax - discount, lib/order-sync.js partTotal). Same redeploy and reinstall.
+              // lines + tax - discount, lib/order-sync.js partTotal).
               field("items[].base_tax_amount"),
               field("items[].parent_item_id"),
             ],
@@ -584,9 +584,11 @@ export default defineConfig({
     // Upgrades an installed app when this version changes (lib-app 2.x): webhooks, events and
     // the Admin UI registration are brought to this config after each deploy. Bump the
     // version with every change to what this file registers, or the change never reaches
-    // Commerce. "auto" runs the plan; the library marks it experimental.
+    // Commerce, then `npm run registration:record` (the tests fail until both are done, and
+    // refuse a field taken off an event). "auto" runs the plan; the library marks it
+    // experimental.
     upgradeMode: "auto",
-    version: "0.13.0",
+    version: "0.14.0",
   },
   /*
    * The one synchronous webhook (AB-19, AB-20): as the order is placed, each owning ERP is
