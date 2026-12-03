@@ -13,7 +13,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { makeApi } from "#web/api.js";
 import { Alert, Spinner } from "#web/components/controls.jsx";
-import { movedSummary, moveIntro, plural } from "#web/move-stock-view.js";
+import {
+  movedSummary,
+  moveIntro,
+  nowhereToMove,
+  plural,
+} from "#web/move-stock-view.js";
 
 function SourcePick({ id, label, onChange, sources, value }) {
   const change = useCallback(
@@ -124,9 +129,8 @@ export function MoveStockPage() {
   const { data: selection, error: selectionError } = useMassActionContext();
   const { actions: host } = useHostConnection();
   const api = useMemo(() => (ims ? makeApi(ims) : null), [ims]);
-  const [sources, setSources] = useState(null);
-  const [erpName, setErpName] = useState("");
-  const [erpNames, setErpNames] = useState(undefined);
+  // What erp/move-stock offers for the selected products: the warehouses and the ERPs' names.
+  const [offer, setOffer] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [done, setDone] = useState(null);
@@ -149,43 +153,43 @@ export function MoveStockPage() {
   const back = useCallback(() => host?.close(), [host]);
 
   useEffect(() => {
-    if (!api) {
+    if (!api || productIds.length === 0) {
       return;
     }
     api
-      .moveStockSources()
-      .then((answer) => {
-        setErpName(answer.erpName);
-        setErpNames(answer.erpNames);
-        setSources(answer.sources);
-      })
+      .moveStockSources(productIds)
+      .then(setOffer)
       .catch((e) => setError(e.message));
-  }, [api]);
+  }, [api, productIds]);
 
   const trouble = imsError?.message ?? selectionError?.message ?? error;
-  if (!(sources || trouble)) {
+  if (!(offer || trouble)) {
     return (
       <div className="erp-loading">
         <Spinner label="Loading" />
       </div>
     );
   }
+  const nowhere = offer && nowhereToMove(offer);
   return (
     <main className="erp-subpage">
       {/* Commerce's own header already carries the action's title. */}
-      <p>{moveIntro(productIds.length, erpName, erpNames)}</p>
+      {offer && (
+        <p>{moveIntro(productIds.length, offer.erpName, offer.erpNames)}</p>
+      )}
       {trouble && <Alert title="The stock was not moved">{trouble}</Alert>}
       {done !== null && (
         <div className="move-result" role="status">
-          <strong>Done.</strong> {movedSummary(done, erpName)}
+          <strong>Done.</strong> {movedSummary(done, offer.erpName)}
         </div>
       )}
-      {sources && done === null && (
+      {nowhere && <p>{nowhere}</p>}
+      {offer && !nowhere && done === null && (
         <MoveForm
           busy={busy}
           onMove={move}
           productCount={productIds.length}
-          sources={sources}
+          sources={offer.sources}
         />
       )}
       <div className="actions">

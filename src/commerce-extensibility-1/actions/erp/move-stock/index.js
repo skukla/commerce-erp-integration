@@ -16,15 +16,39 @@ import {
 } from "#lib/commerce";
 import { erp } from "#lib/erp";
 import { loadErps } from "#lib/erps";
-import { moveProblem, moveStock } from "#lib/move-stock";
+import { moveProblem, moveStock, productsProblem } from "#lib/move-stock";
+import { offeredWarehouses } from "#lib/offered-warehouses";
+import { ownershipReaders } from "#lib/ownership-readers";
 import { ownsSku } from "#lib/structure";
 import { readPayload } from "#lib/webhook";
-import { ownerWithParams } from "#router/erp-params";
+import { ownerWithParams, paramsOfErp } from "#router/erp-params";
+
+/**
+ * With several ERPs, the warehouses to offer for the selected products (lib/offered-warehouses.js).
+ * Who owns them is read in one search for all of them, as a price publish does.
+ */
+function offeredFor(params, request) {
+  const readers = ownershipReaders();
+  return offeredWarehouses(params, request, {
+    healthOf: (entry) =>
+      erp.health(paramsOfErp(params, request.erps, entry.id)),
+    ownerOf: ownerWithParams(request.erps, (p, sku, settings) =>
+      ownsSku(p, sku, settings, readers),
+    ),
+    skusForProductIds: async (p, ids) => {
+      const skus = await skusForProductIds(p, ids);
+      readers.expect(skus);
+      return skus;
+    },
+  });
+}
 
 /**
  * The product grid's "Move stock between <ERP> warehouses" (lib/move-stock.js).
- * GET: the inventory sources to choose from and the ERP's name, `{ erpName, sources: [{ code, name }] }`,
- *   with several ERPs also `erpNames`, every ERP a move may go to.
+ * GET[?productIds=1,2]: the inventory sources to choose from and the ERP's name, `{ erpName,
+ *   sources: [{ code, name }] }`. With several ERPs also `erpNames`, every ERP a move may go to;
+ *   and, for the products named, only the sources their owning ERP may use, with those ERPs'
+ *   names as `owners`.
  * POST { productIds, from, to, quantity? }: move the stock in Commerce, then tell the ERP (with
  * several ERPs, each product's owner; the answer's `told` says which ERP got which products and
  * `untold` the products no one ERP owns, which no ERP was told).
@@ -36,6 +60,13 @@ async function main(params) {
   const method = String(params.__ow_method || "get").toLowerCase();
   try {
     if (method === "get") {
+      const productIds = params.productIds
+        ? String(params.productIds).split(",")
+        : null;
+      const unreadable = productIds && productsProblem(productIds);
+      if (unreadable) {
+        return badRequest(unreadable);
+      }
       const [names, erps] = await Promise.all([
         listSources(params),
         loadErps(params),
@@ -47,6 +78,9 @@ async function main(params) {
           // Several ERPs: a move goes to each product's owner, so the page names them all.
           ...(erps.length > 1 ? { erpNames: erps.map((e) => e.name) } : {}),
           sources,
+          ...(erps.length > 1 && productIds
+            ? await offeredFor(params, { erps, productIds, sources })
+            : {}),
         },
       });
     }

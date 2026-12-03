@@ -22,9 +22,8 @@ const SOURCE_CODE = /^[a-z0-9_-]{1,64}$/u;
 const PRODUCT_ID = /^\d{1,12}$/u;
 const MAX_PRODUCTS = 500;
 
-/** Why a move request cannot be made, in words, or null. */
-export function moveProblem(request) {
-  const { productIds, from, to, quantity } = request ?? {};
+/** Why these products cannot be moved together, in words, or null. */
+export function productsProblem(productIds) {
   if (!Array.isArray(productIds) || productIds.length === 0) {
     return "Select the products to move in the product grid.";
   }
@@ -33,6 +32,16 @@ export function moveProblem(request) {
   }
   if (!productIds.every((id) => PRODUCT_ID.test(String(id)))) {
     return "Product ids are numbers.";
+  }
+  return null;
+}
+
+/** Why a move request cannot be made, in words, or null. */
+export function moveProblem(request) {
+  const { productIds, from, to, quantity } = request ?? {};
+  const problem = productsProblem(productIds);
+  if (problem) {
+    return problem;
   }
   if (!(SOURCE_CODE.test(String(from)) && SOURCE_CODE.test(String(to)))) {
     return "Name the warehouse to move from and the one to move to.";

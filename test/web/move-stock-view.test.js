@@ -3,7 +3,12 @@
  * what it did. With one ERP, as before; with several, each product goes to the ERP that owns
  * it, so the page names each ERP and the products no one ERP owns.
  */
-import { movedSummary, moveIntro } from "#web/move-stock-view.js";
+import { makeApi } from "#web/api.js";
+import {
+  movedSummary,
+  moveIntro,
+  nowhereToMove,
+} from "#web/move-stock-view.js";
 
 describe("Given the Move stock page", () => {
   test("Then with one ERP it says the move goes to that ERP, as before", () => {
@@ -21,6 +26,35 @@ describe("Given the Move stock page", () => {
     ).toBe(
       "1 product selected. The move is made in Commerce and sent at once to the ERP that owns each product (Northwind ERP or Contoso ERP).",
     );
+  });
+
+  test("Then it asks for the warehouses of the selected products", async () => {
+    const fetch = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetch);
+    await makeApi({}, "https://app.example").moveStockSources(["1", "2"]);
+    vi.unstubAllGlobals();
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.pathname).toBe("/api/v1/web/erp/move-stock");
+    expect(url.searchParams.get("productIds")).toBe("1,2");
+  });
+
+  test("Then with fewer than two warehouses to offer it says why, naming the ERPs", () => {
+    const one = [{ code: "default", name: "Default Source" }];
+    const two = [...one, { code: "east", name: "East" }];
+    expect(nowhereToMove({ owners: ["Northwind ERP"], sources: one })).toBe(
+      "Northwind ERP has no second warehouse to move this stock to.",
+    );
+    expect(
+      nowhereToMove({ owners: ["Northwind ERP", "Contoso ERP"], sources: one }),
+    ).toBe(
+      "These products belong to Northwind ERP and Contoso ERP, which do not share two warehouses. Select one ERP's products at a time.",
+    );
+    expect(
+      nowhereToMove({ owners: ["Northwind ERP"], sources: two }),
+    ).toBeNull();
+    // One ERP on the store, or products no ERP owns: the form, as before.
+    expect(nowhereToMove({ sources: one })).toBeNull();
+    expect(nowhereToMove({ owners: [], sources: one })).toBeNull();
   });
 
   test("Then after the move it says which ERP has which products, and which none was told", () => {
