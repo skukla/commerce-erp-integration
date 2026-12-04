@@ -43,7 +43,7 @@ import {
 async function readOrders(params, ids, commerce) {
   const failed = [];
   // The reads run together: this runs inside a web action with a 60-second answer window, and
-  // one read at a time over a day of test orders outran it (Justrite, 2026-10-02).
+  // one read at a time over a day of test orders outran it (Tailspin, 2026-10-02).
   const read = await Promise.all(
     [...ids].map(async (id) => {
       try {
@@ -145,7 +145,7 @@ async function forget(params, order, deps, tally, step) {
  * "Closed" the status a merchant gives a return whose items are not processed for return
  * (experienceleague.adobe.com/en/docs/commerce-admin/stores-sales/order-management/returns/returns,
  * read 2026-10-30). Written as router/return-statuses.js writes a return (both measured on the
- * Justrite sandbox 2026-10-02): with its increment_id, or Commerce renumbers it; without its
+ * Tailspin sandbox 2026-10-02): with its increment_id, or Commerce renumbers it; without its
  * comments and tracks, which are saved through their own routes; and with no items, which
  * Commerce keeps as they are (it refuses an approved item sent back, even unchanged). Read back:
  * a return Commerce did not close is a failure, in words.

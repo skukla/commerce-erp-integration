@@ -33,20 +33,20 @@ const ERPS = [
   {
     adapter: "demo-erp",
     connection: { baseUrl: "https://a.example" },
-    id: "justrite",
-    name: "Justrite ERP",
+    id: "tailspin",
+    name: "Tailspin ERP",
   },
   {
     adapter: "demo-erp",
     connection: { baseUrl: "https://b.example" },
-    id: "accuform",
-    name: "Accuform ERP",
+    id: "wingtip",
+    name: "Wingtip ERP",
   },
 ];
 const ORDER = "5000000002";
 const ORDER_ID = 31;
 
-/** Line 38 is a configurable sign (its child line 39), Accuform's; line 40 a cabinet, Justrite's. */
+/** Line 38 is a configurable sign (its child line 39), Wingtip's; line 40 a cabinet, Tailspin's. */
 const ORDER_DOC = {
   entity_id: ORDER_ID,
   increment_id: ORDER,
@@ -61,16 +61,16 @@ async function routed() {
   await writeOrderParts(ORDER, {
     conflicts: [],
     parts: {
-      accuform: {
-        erpNumber: "B-200",
-        itemIds: [38, 39],
-        skus: ["SIGN"],
-        status: "sent",
-      },
-      justrite: {
+      tailspin: {
         erpNumber: "A-100",
         itemIds: [40],
         skus: ["CAB1"],
+        status: "sent",
+      },
+      wingtip: {
+        erpNumber: "B-200",
+        itemIds: [38, 39],
+        skus: ["SIGN"],
         status: "sent",
       },
     },
@@ -82,7 +82,7 @@ async function routed() {
 const creditMemo = (over = {}) => ({
   commerceReturnId: null,
   creditMemoNumber: "9500000001",
-  erpId: "accuform",
+  erpId: "wingtip",
   erpNumber: "B-200",
   id: ORDER_ID,
   incrementId: ORDER,
@@ -145,17 +145,17 @@ describe("Given one of two ERPs credits its line", () => {
       {},
       ORDER_ID,
       [{ order_item_id: 38, qty: 2 }],
-      "Credited in Accuform ERP (credit memo 9500000001)",
+      "Credited in Wingtip ERP (credit memo 9500000001)",
     );
     expect(deps.addComment).toHaveBeenCalledExactlyOnceWith({}, ORDER_ID, {
       statusHistory: {
-        comment: "Credited in Accuform ERP (credit memo 9500000001)",
+        comment: "Credited in Wingtip ERP (credit memo 9500000001)",
         is_customer_notified: 0,
         is_visible_on_front: 0,
       },
     });
     expect(
-      (await readOrderCredits(ORDER)).applied["accuform/9500000001"],
+      (await readOrderCredits(ORDER)).applied["wingtip/9500000001"],
     ).toMatchObject({
       commerceCreditMemoId: "1",
       items: [{ order_item_id: 38, qty: 2 }],
@@ -205,7 +205,7 @@ describe("Given one of two ERPs credits its line", () => {
 
     expect(res).toEqual({
       matched: false,
-      reason: `order ${ORDER}: line 40 is not Accuform ERP's; credit memo 9500000001 not applied`,
+      reason: `order ${ORDER}: line 40 is not Wingtip ERP's; credit memo 9500000001 not applied`,
     });
     expect(deps.refundOrderItems).not.toHaveBeenCalled();
   });
@@ -291,10 +291,10 @@ describe("Given one ERP, and no parts record", () => {
         { order_item_id: 38, qty: 1 },
         { order_item_id: 40, qty: 1 },
       ],
-      "Credited in Justrite ERP (credit memo 9500000001)",
+      "Credited in Tailspin ERP (credit memo 9500000001)",
     );
     expect(
-      (await readOrderCredits(ORDER)).applied["justrite/9500000001"],
+      (await readOrderCredits(ORDER)).applied["tailspin/9500000001"],
     ).toBeDefined();
   });
 });
@@ -330,14 +330,14 @@ describe("Given the credit memo names a return", () => {
       orderId: ORDER_ID,
       orderIncrementId: ORDER,
       pieces: {
-        accuform: {
-          items: [{ commerceItemId: 38, qty: 2, returnItemId: 11 }],
-          returnNumber: "8000000001",
-          status: "received",
-        },
-        justrite: {
+        tailspin: {
           items: [{ commerceItemId: 40, qty: 1, returnItemId: 12 }],
           returnNumber: "8000000002",
+          status: "received",
+        },
+        wingtip: {
+          items: [{ commerceItemId: 38, qty: 2, returnItemId: 11 }],
+          returnNumber: "8000000001",
           status: "received",
         },
       },
@@ -360,9 +360,9 @@ describe("Given the credit memo names a return", () => {
     expect(deps.addReturnComment).toHaveBeenCalledExactlyOnceWith(
       {},
       4,
-      "Credited by Accuform ERP (credit memo 9500000001)",
+      "Credited by Wingtip ERP (credit memo 9500000001)",
     );
-    expect((await readOrderReturn(4)).pieces.accuform).toMatchObject({
+    expect((await readOrderReturn(4)).pieces.wingtip).toMatchObject({
       creditMemos: ["9500000001"],
       status: "credited",
     });
@@ -372,7 +372,7 @@ describe("Given the credit memo names a return", () => {
     expect(rma.items[0]).toMatchObject({ qty_approved: 2, status: "approved" });
     // Only the item this credit moves is written; Commerce keeps the other as it is.
     expect(rma.items).toHaveLength(1);
-    // Justrite has not credited yet: the return stays received.
+    // Tailspin has not credited yet: the return stays received.
     expect(rma.status).toBe("received");
   });
 
@@ -387,7 +387,7 @@ describe("Given the credit memo names a return", () => {
       creditMemo({
         commerceReturnId: 4,
         creditMemoNumber: "9500000009",
-        erpId: "justrite",
+        erpId: "tailspin",
         erpNumber: "A-100",
         items: [{ orderItemId: 40, qty: 1, sku: "CAB1" }],
         returnNumber: "8000000002",

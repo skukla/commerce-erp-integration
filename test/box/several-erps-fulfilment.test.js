@@ -1,6 +1,6 @@
 /*
  * Pair-in-a-box with two ERPs: only ONE ERP fulfils its part of a split order (the path the
- * Justrite order took on 2026-10-02, never walked here before). Order 55 is split: A1 (line 1)
+ * Tailspin order took on 2026-10-02, never walked here before). Order 55 is split: A1 (line 1)
  * is ERP A's, B2 (line 2) is ERP B's. ERP A alone confirms, ships and invoices; Commerce must
  * get a shipment and an invoice of ONLY A's line, the order must not be Complete, and ERP B
  * must hear nothing. Then ERP B does the same and the order completes.

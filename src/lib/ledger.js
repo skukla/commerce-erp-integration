@@ -378,7 +378,7 @@ export async function revertLedger(writers, erpId) {
 /**
  * How many Commerce records a revert writes at once. Detach is a web action, answered within 60
  * seconds or not at all: one write at a time over a demo's prices took as long as publishing
- * them (52 s on Justrite, 2026-10-02), and the reset behind it stopped before its wipe.
+ * them (52 s on Tailspin, 2026-10-02), and the reset behind it stopped before its wipe.
  */
 const REVERT_AT_ONCE = 6;
 

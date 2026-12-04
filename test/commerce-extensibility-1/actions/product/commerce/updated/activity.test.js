@@ -32,7 +32,7 @@ const saveOf = (name) => ({
       created_at: "2024-01-01 00:00:00",
       name,
       price: "499.000000",
-      sku: "51BSCU-BLBK",
+      sku: "CAB201-BLBK",
       updated_at: "2026-10-02 16:06:34",
     },
   },
@@ -61,9 +61,9 @@ describe("Given a product saved in Commerce", () => {
       direction: "to-erp",
       kind: "product-changed",
       message:
-        'Product 51BSCU-BLBK: told Demo ERP its name ("Cabinet (Admin 2)"), price and stock.',
+        'Product CAB201-BLBK: told Demo ERP its name ("Cabinet (Admin 2)"), price and stock.',
       outcome: "sent",
-      ref: "51BSCU-BLBK",
+      ref: "CAB201-BLBK",
       sent: ["name", "price", "stock"],
     });
   });
@@ -80,7 +80,7 @@ describe("Given a product saved in Commerce", () => {
     const [row] = await readHistory();
     expect(row).toMatchObject({
       kind: "product-changed",
-      message: "Product 51BSCU-BLBK: not sent to the ERP: unknown SKU",
+      message: "Product CAB201-BLBK: not sent to the ERP: unknown SKU",
       outcome: "failed",
     });
   });
@@ -109,7 +109,7 @@ describe("Given a product saved in Commerce", () => {
   });
 
   test("Then the save of the integration's own write leaves no row", async () => {
-    await noteProductWrite("51BSCU-BLBK", {
+    await noteProductWrite("CAB201-BLBK", {
       name: "Cabinet (test)",
       price: 499,
     });

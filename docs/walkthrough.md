@@ -11,7 +11,7 @@ Every ERP screen below is named by its address in the ERP's own preview
 look is reproducible with the stand-in records. Against a deployed pair the same addresses
 open the same screens with real records. Written 2026-09-24 from the code and the preview;
 the Event Journal, Settings and the order-to-return journey were brought up to date and run
-against the deployed Justrite pair on 2026-10-02.
+against the deployed Tailspin pair on 2026-10-02.
 
 Two words used throughout: **mirrored** means the value came from Commerce and every fill or
 Commerce event overwrites it; **the ERP's own** means the ERP decides it and Commerce follows, or never
@@ -399,7 +399,7 @@ The ERP has more steps than Commerce and names them its own way. One page to kee
 With two ERPs each does its own steps for its own lines; Commerce's order reads Complete only
 when every ERP has shipped and invoiced its part.
 
-## One order, two ERPs, from cart to return (proved live on Justrite, 2026-10-02)
+## One order, two ERPs, from cart to return (proved live on Tailspin, 2026-10-02)
 
 The journey the order-to-return loop built and ran end to end (order 5000000005: placed,
 split, shipped, invoiced, returned and credited in under two minutes, every step below
@@ -410,15 +410,15 @@ Admin open beside them.
 
 | # | Do | Where | What to show |
 |---|---|---|---|
-| 1 | Sign in as a company buyer (Justrite: Dana Whitfield, Northgate) and put one product of each brand in one cart: a Justrite shadow board and two AccuformNMC signs | Storefront | Each line at the company's contract price (Northgate: Justrite less 10%, AccuformNMC less 15%) |
+| 1 | Sign in as a company buyer (Tailspin: Dana Whitfield, Northgate) and put one product of each brand in one cart: a Tailspin shadow board and two Wingtip signs | Storefront | Each line at the company's contract price (Northgate: Tailspin less 10%, Wingtip less 15%) |
 | 2 | Check out with Payment on Account | Storefront | The order places in seconds: as it is placed, each owning ERP is asked whether the company can carry its part (credit) and when it can ship (availability) |
 | 3 | Open the order | Commerce: Sales → Orders | One order, Pending. A comment per ERP names the sales order it became |
-| 4 | Open Sales Orders on each ERP | Each ERP: Sales Orders (`#orders`) | Justrite ERP holds only the shadow board, Accuform ERP only the signs, each as its own sales order for the same customer |
+| 4 | Open Sales Orders on each ERP | Each ERP: Sales Orders (`#orders`) | Tailspin ERP holds only the shadow board, Wingtip ERP only the signs, each as its own sales order for the same customer |
 | 5 | In each ERP, open its order, **Confirm**, then create and **Post** a shipment | Each ERP: the sales order, then Shipments | The ERP ships from its own warehouse |
-| 6 | Refresh the order | Commerce: Sales → Shipments and Invoices | Two shipments, each from that brand's inventory source (justrite, accuform), and two invoices, one per ERP (the shipping charge is on the first). The order reads Complete |
+| 6 | Refresh the order | Commerce: Sales → Shipments and Invoices | Two shipments, each from that brand's inventory source (tailspin, wingtip), and two invoices, one per ERP (the shipping charge is on the first). The order reads Complete |
 | 7 | Show the money | Commerce: Customers → Companies → Northgate, Company Credit | The order's total is on the company's credit balance |
-| 8 | Enter one return for both lines (reason, condition, Refund) | Commerce: Sales → Returns, New (or the order's Returns tab) | One return, Pending. Returns are switched OFF for shoppers on Justrite (RMA Settings, "Enable RMA on Storefront"), so staff enter it here; with that setting on, the buyer asks for it on the storefront |
-| 9 | Refresh the return | Commerce: the return | Within seconds: Authorized, with a comment per ERP ("Sent to Justrite ERP as return order …") |
+| 8 | Enter one return for both lines (reason, condition, Refund) | Commerce: Sales → Returns, New (or the order's Returns tab) | One return, Pending. Returns are switched OFF for shoppers on Tailspin (RMA Settings, "Enable RMA on Storefront"), so staff enter it here; with that setting on, the buyer asks for it on the storefront |
+| 9 | Refresh the return | Commerce: the return | Within seconds: Authorized, with a comment per ERP ("Sent to Tailspin ERP as return order …") |
 | 10 | Open Returns on each ERP | Each ERP: Returns (`#returns`; Home cues "Returns to receive") | Each ERP holds a return order of only its line, against its own sales order, with the buyer's reason in words |
 | 11 | In each ERP, open the return order and **Receive** | Each ERP: the return order | The goods are back in that ERP's warehouse; the Commerce return reads Received, with a "Goods received by …" comment per ERP |
 | 12 | In each ERP, **Post credit memo** (the dialog says it cannot be undone) | Each ERP: the return order, then Credit Memos (`#creditMemos`) | The ERP's credit memo, linked from the return order and the invoice |
@@ -427,8 +427,8 @@ Admin open beside them.
 
 **A credit memo without a return.** An ERP can credit its invoice in full: on its invoice
 (`#invoices`, the invoice) press **Post credit memo**. Commerce gets a credit memo of only
-that ERP's lines (proved on order 5000000003: the Accuform ERP's invoice credited, the
-Justrite line untouched). An invoice with an open return refuses it, so a return is never left
+that ERP's lines (proved on order 5000000003: the Wingtip ERP's invoice credited, the
+Tailspin line untouched). An invoice with an open return refuses it, so a return is never left
 uncreditable.
 
 **What cannot be undone, and what to say about it.** A Commerce credit memo cannot be deleted,

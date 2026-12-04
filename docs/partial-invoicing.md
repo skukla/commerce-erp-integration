@@ -3,14 +3,14 @@
 For the person asked "and if our ERP bills per delivery?". The short answer: the pair
 invoices and credits per ERP today, and invoicing per delivery inside one ERP is a
 customization of the pair, sketched below. Written 2026-10-02 (AB-26v) from the code and a
-live run on Justrite.
+live run on Tailspin.
 
 ## What happens today
 
 | Case | Commerce | Read where |
 |---|---|---|
 | An order whose lines all belong to one ERP | The ERP invoices the whole order once, after every line has shipped or been closed; Commerce gets one invoice for the whole order | demo-erp `lib/fulfilment.js` `createInvoice` (owner decision 2026-09-23) |
-| An order split across two ERPs | Each ERP invoices its own part; Commerce gets one PARTIAL invoice per ERP, of only that ERP's lines. Live 2026-10-02, order 5000000005: invoices 5000000007 (289.86, the Justrite line plus the shipping charge) and 5000000008 (42.42, the Accuform lines), order Complete | `src/router/part-fulfilment.js` `invoicePart` |
+| An order split across two ERPs | Each ERP invoices its own part; Commerce gets one PARTIAL invoice per ERP, of only that ERP's lines. Live 2026-10-02, order 5000000005: invoices 5000000007 (289.86, the Tailspin line plus the shipping charge) and 5000000008 (42.42, the Wingtip lines), order Complete | `src/router/part-fulfilment.js` `invoicePart` |
 | An ERP credits | Commerce gets an offline credit memo of only that ERP's lines; on an order paid on account the refund goes back to the company's credit. One per ERP credit memo, never twice | `src/router/credit-memos.js`; live on orders 5000000003 and 5000000005 |
 
 Two details that matter for the customization:

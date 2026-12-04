@@ -31,20 +31,20 @@ const ERPS = [
   {
     adapter: "demo-erp",
     connection: { baseUrl: A_URL },
-    id: "justrite",
-    name: "Justrite ERP",
+    id: "tailspin",
+    name: "Tailspin ERP",
   },
   {
     adapter: "demo-erp",
     connection: { baseUrl: B_URL },
-    id: "accuform",
-    name: "Accuform ERP",
+    id: "wingtip",
+    name: "Wingtip ERP",
   },
 ];
 const ORDER = "5000000002";
 const ORDER_ID = 31;
 
-/** Line 38 a configurable sign (child 39), Accuform's; line 40 a cabinet, Justrite's; 41 nobody's. */
+/** Line 38 a configurable sign (child 39), Wingtip's; line 40 a cabinet, Tailspin's; 41 nobody's. */
 const ORDER_DOC = {
   entity_id: ORDER_ID,
   ext_order_id: null,
@@ -85,8 +85,8 @@ async function routed() {
   await writeOrderParts(ORDER, {
     conflicts: [],
     parts: {
-      accuform: { erpNumber: "B-200", itemIds: [38, 39], status: "sent" },
-      justrite: { erpNumber: "A-100", itemIds: [40], status: "sent" },
+      tailspin: { erpNumber: "A-100", itemIds: [40], status: "sent" },
+      wingtip: { erpNumber: "B-200", itemIds: [38, 39], status: "sent" },
     },
     unrouted: [],
   });
@@ -116,7 +116,7 @@ function collaborators(over = {}) {
     // Commerce's reason labels by option value (GET returnsAttributeMetadata).
     reasonLabels: vi.fn(async () => new Map([["8", "Wrong Size"]])),
     settingsFor: async () => ({}),
-    // Commerce keeps the items a write leaves out (Justrite, 2026-10-02): merge by entity_id.
+    // Commerce keeps the items a write leaves out (Tailspin, 2026-10-02): merge by entity_id.
     updateReturn: vi.fn((_p, _id, next) => {
       const sent = new Map(next.items.map((i) => [i.entity_id, i]));
       rma = structuredClone({
@@ -224,15 +224,7 @@ describe("Given a return over two ERPs' lines", () => {
       orderId: ORDER_ID,
       orderIncrementId: ORDER,
       pieces: {
-        accuform: {
-          items: [
-            { commerceItemId: 38, orderItemId: 39, qty: 2, returnItemId: 11 },
-          ],
-          orderNumber: "B-200",
-          returnNumber: "RB-1",
-          status: "sent",
-        },
-        justrite: {
+        tailspin: {
           items: [
             { commerceItemId: 40, orderItemId: 40, qty: 1, returnItemId: 12 },
           ],
@@ -240,12 +232,20 @@ describe("Given a return over two ERPs' lines", () => {
           returnNumber: "RA-1",
           status: "sent",
         },
+        wingtip: {
+          items: [
+            { commerceItemId: 38, orderItemId: 39, qty: 2, returnItemId: 11 },
+          ],
+          orderNumber: "B-200",
+          returnNumber: "RB-1",
+          status: "sent",
+        },
       },
       unrouted: [],
     });
     expect(deps.addReturnComment.mock.calls).toEqual([
-      [{}, 4, "Sent to Justrite ERP as return order RA-1"],
-      [{}, 4, "Sent to Accuform ERP as return order RB-1"],
+      [{}, 4, "Sent to Tailspin ERP as return order RA-1"],
+      [{}, 4, "Sent to Wingtip ERP as return order RB-1"],
     ]);
   });
 
@@ -332,9 +332,9 @@ describe("Given one ERP is down and the other accepts", () => {
 
     expect(res).toMatchObject({ outcome: "held", statusCode: 503 });
     const record = await readOrderReturn(4);
-    expect(record.pieces.justrite.status).toBe("sent");
-    expect(record.pieces.accuform).toMatchObject({ status: "failed" });
-    expect(record.pieces.accuform.refused).toBeUndefined();
+    expect(record.pieces.tailspin.status).toBe("sent");
+    expect(record.pieces.wingtip).toMatchObject({ status: "failed" });
+    expect(record.pieces.wingtip.refused).toBeUndefined();
     expect(deps.updateReturn.mock.calls[0][2].status).toBe(
       "partially_authorized",
     );
@@ -346,7 +346,7 @@ describe("Given one ERP is down and the other accepts", () => {
 
     expect(again).toMatchObject({ outcome: "sent", statusCode: 200 });
     expect(sentTo(deps).map(([url]) => url)).toEqual([A_URL, B_URL, B_URL]);
-    expect((await readOrderReturn(4)).pieces.accuform.status).toBe("sent");
+    expect((await readOrderReturn(4)).pieces.wingtip.status).toBe("sent");
   });
 
   test("Then an ERP that refuses its piece is recorded refused with its reason, commented, and not sent again by a redelivery", async () => {
@@ -364,14 +364,14 @@ describe("Given one ERP is down and the other accepts", () => {
     const res = await returnToErps({}, 4, deps);
 
     expect(res).toMatchObject({ outcome: "sent", statusCode: 200 });
-    expect((await readOrderReturn(4)).pieces.accuform).toMatchObject({
+    expect((await readOrderReturn(4)).pieces.wingtip).toMatchObject({
       refused: true,
       status: "failed",
     });
     expect(deps.addReturnComment).toHaveBeenCalledWith(
       {},
       4,
-      "Accuform ERP refused its return order: line 38: more than invoiced",
+      "Wingtip ERP refused its return order: line 38: more than invoiced",
     );
 
     await returnToErps({}, 4, deps);
@@ -436,7 +436,7 @@ describe("Given one ERP", () => {
 
     expect(deps.erp.fromCommerce.sendReturn).not.toHaveBeenCalled();
     expect(res.outcome).toBe("dropped");
-    expect((await readOrderReturn(4)).pieces.justrite).toMatchObject({
+    expect((await readOrderReturn(4)).pieces.tailspin).toMatchObject({
       refused: true,
       status: "failed",
     });

@@ -131,7 +131,7 @@ export function nextReturn(rma, moves, stage, routed) {
 /**
  * The write for a return moved to `next`: its header whole (a write without its increment_id
  * renumbers it) and only the items this move changed. Commerce refuses to save an item that is
- * already approved, even unchanged ("Could not save the RMA entity", Justrite 2026-10-02, the
+ * already approved, even unchanged ("Could not save the RMA entity", Tailspin 2026-10-02, the
  * second ERP's credit on a two-ERP return); items left out keep what they hold.
  */
 function writeOf(rma, next) {

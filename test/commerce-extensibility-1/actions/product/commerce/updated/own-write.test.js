@@ -25,7 +25,7 @@ const saveOf = (name, price) => ({
       created_at: "2024-01-01 00:00:00",
       name,
       price,
-      sku: "51BSCU-BLBK",
+      sku: "CAB201-BLBK",
       updated_at: "2026-10-02 16:06:34",
     },
   },
@@ -40,7 +40,7 @@ afterEach(() => resetOwnWritesClient());
 
 describe("Given the integration wrote a product's name and price to Commerce", () => {
   beforeEach(() =>
-    noteProductWrite("51BSCU-BLBK", { name: "Cabinet (test)", price: 499 }),
+    noteProductWrite("CAB201-BLBK", { name: "Cabinet (test)", price: 499 }),
   );
 
   test("Then the save event that write raised is not imported into the ERP, however many times it arrives", async () => {
@@ -60,13 +60,13 @@ describe("Given the integration wrote a product's name and price to Commerce", (
     expect(res.statusCode).toBe(200);
     expect(erp.importRecords).toHaveBeenCalledTimes(1);
     expect(erp.importRecords.mock.calls[0][1]).toEqual({
-      origin: { document: "product 51BSCU-BLBK", system: "Adobe Commerce" },
+      origin: { document: "product CAB201-BLBK", system: "Adobe Commerce" },
       products: [
-        { listPrice: 499, name: "Cabinet (Admin)", sku: "51BSCU-BLBK" },
+        { listPrice: 499, name: "Cabinet (Admin)", sku: "CAB201-BLBK" },
       ],
       stock: [
         {
-          sku: "51BSCU-BLBK",
+          sku: "CAB201-BLBK",
           warehouses: [{ code: "east", name: "East Warehouse", quantity: 25 }],
         },
       ],
@@ -76,7 +76,7 @@ describe("Given the integration wrote a product's name and price to Commerce", (
   test("Then a save with another price is a change made in Commerce and is imported", async () => {
     await action.main(saveOf("Cabinet (test)", "450.000000"));
     expect(erp.importRecords.mock.calls[0][1].products).toEqual([
-      { listPrice: 450, name: "Cabinet (test)", sku: "51BSCU-BLBK" },
+      { listPrice: 450, name: "Cabinet (test)", sku: "CAB201-BLBK" },
     ]);
   });
 });

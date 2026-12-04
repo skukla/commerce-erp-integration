@@ -1,7 +1,7 @@
 /*
  * A company's credit balance in the fake Commerce (fake-commerce.js): the two writes of the
  * payment leg (lib/company-balance.js), over the store's company credits. Shapes are the ones
- * measured live on Justrite 2026-10-02: each answers true; increaseBalance raises the balance
+ * measured live on Tailspin 2026-10-02: each answers true; increaseBalance raises the balance
  * (and so the available credit) by the value, decreaseBalance lowers it by the same.
  */
 // biome-ignore-all lint/suspicious/useAwait: a fake Commerce answers promises without waiting on anything; the real clients are async and callers await them

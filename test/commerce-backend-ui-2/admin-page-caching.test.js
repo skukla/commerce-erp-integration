@@ -3,7 +3,7 @@
  *
  * App Builder's static hosting sends no cache-control unless the app asks, and then a
  * browser picks its own lifetime from how old the file is. After the 2026-10-14 update on
- * Justrite the server held the new page while Chrome kept showing the old one for hours,
+ * Tailspin the server held the new page while Chrome kept showing the old one for hours,
  * which read as a failed deploy. index.html is a few hundred bytes and names the hashed
  * bundles, so it alone is told to check every time; the bundles keep their caching.
  *

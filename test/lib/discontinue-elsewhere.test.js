@@ -19,8 +19,8 @@ import { erp } from "#lib/erp";
 const ERPS = [
   {
     connection: { baseUrl: "https://a.example/erp" },
-    id: "justrite",
-    name: "Justrite ERP",
+    id: "tailspin",
+    name: "Tailspin ERP",
   },
   {
     connection: { baseUrl: "https://b.example/erp" },
@@ -52,7 +52,7 @@ describe("Given a product that now belongs to one of several ERPs", () => {
     );
     erp.patchProduct.mockResolvedValue({ data: {}, ok: true, status: 200 });
 
-    const done = await discontinueElsewhere(PARAMS, "W1", "justrite", ERPS);
+    const done = await discontinueElsewhere(PARAMS, "W1", "tailspin", ERPS);
 
     expect(done).toEqual(["kukla"]);
     expect(erp.product).toHaveBeenCalledTimes(2);
@@ -77,7 +77,7 @@ describe("Given a product that now belongs to one of several ERPs", () => {
       status: 200,
     }));
 
-    expect(await discontinueElsewhere(PARAMS, "W1", "justrite", ERPS)).toEqual(
+    expect(await discontinueElsewhere(PARAMS, "W1", "tailspin", ERPS)).toEqual(
       [],
     );
     expect(erp.patchProduct).not.toHaveBeenCalled();
@@ -102,7 +102,7 @@ describe("Given a product that now belongs to one of several ERPs", () => {
     });
 
     expect(
-      await discontinueElsewhere(PARAMS, "W1", "justrite", ERPS, logger),
+      await discontinueElsewhere(PARAMS, "W1", "tailspin", ERPS, logger),
     ).toEqual([]);
     expect(logger.warn).toHaveBeenCalledWith(
       "Kukla ERP: W1 could not be discontinued (ECONNRESET)",

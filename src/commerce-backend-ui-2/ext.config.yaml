@@ -21,7 +21,7 @@ operations:
       impl: admin-ui/order-grid
 
 # index.html is sent with no-cache: static hosting sends no cache-control unless asked, and a
-# browser then kept the old page for hours after an update (Justrite, 2026-10-14). The hashed
+# browser then kept the old page for hours after an update (Tailspin, 2026-10-14). The hashed
 # bundles it names keep their caching. The lib-app hook keeps this entry as written.
 web:
   src: web-src

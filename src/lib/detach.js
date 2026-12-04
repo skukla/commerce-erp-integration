@@ -191,7 +191,7 @@ async function listedOrders(params, deps, erpId, orders) {
  * left out; one that cannot be read is reported and the rest go on.
  *
  * The reads run together: detach is a web action with a 60-second answer window, and one read at
- * a time over a store's worth of test orders outran it (Justrite, 2026-10-02: a 504 and a reset
+ * a time over a store's worth of test orders outran it (Tailspin, 2026-10-02: a 504 and a reset
  * stopped before its wipe).
  */
 async function withCommerceIds(params, items, commerce, orders) {

@@ -36,16 +36,16 @@ const ONE_ERP = [
     adapter: "demo-erp",
     connection: { baseUrl: "https://a.example" },
     id: "erp",
-    name: "Justrite ERP",
+    name: "Tailspin ERP",
   },
 ];
 const TWO_ERPS = [
-  { ...ONE_ERP[0], id: "justrite" },
+  { ...ONE_ERP[0], id: "tailspin" },
   {
     adapter: "demo-erp",
     connection: { baseUrl: "https://b.example" },
-    id: "accuform",
-    name: "Accuform ERP",
+    id: "wingtip",
+    name: "Wingtip ERP",
   },
 ];
 const ORDER = "5000000002";
@@ -122,7 +122,7 @@ describe("Given a payment for an order paid on account", () => {
       22,
       {
         comment:
-          "Paid in Justrite ERP (payment 7000000001, invoice 0000000101)",
+          "Paid in Tailspin ERP (payment 7000000001, invoice 0000000101)",
         currency: "USD",
         orderIncrement: ORDER,
         purchaseOrder: "7000000001",
@@ -132,7 +132,7 @@ describe("Given a payment for an order paid on account", () => {
     expect(deps.addComment).toHaveBeenCalledExactlyOnceWith(
       {},
       ORDER_ID,
-      staffComment("Paid in Justrite ERP (payment 7000000001)"),
+      staffComment("Paid in Tailspin ERP (payment 7000000001)"),
     );
     // The company came off the order, not off the buyer.
     expect(deps.companyIdOf).not.toHaveBeenCalled();
@@ -222,7 +222,7 @@ describe("Given a payment for an order paid on account", () => {
     expect(deps.addComment).toHaveBeenCalledExactlyOnceWith(
       {},
       ORDER_ID,
-      staffComment("Paid in Justrite ERP (payment 7000000001)"),
+      staffComment("Paid in Tailspin ERP (payment 7000000001)"),
     );
     expect(await readLedger()).toEqual([]);
   });
@@ -262,7 +262,7 @@ describe("Given a payment for an order paid another way", () => {
     expect(deps.addComment).toHaveBeenCalledExactlyOnceWith(
       {},
       ORDER_ID,
-      staffComment("Paid in Justrite ERP (payment 7000000001)"),
+      staffComment("Paid in Tailspin ERP (payment 7000000001)"),
     );
     expect(await readLedger()).toEqual([]);
     expect(
@@ -276,16 +276,16 @@ describe("Given two ERPs", () => {
     await writeOrderParts(ORDER, {
       conflicts: [],
       parts: {
-        accuform: {
-          erpNumber: "B-200",
-          itemIds: [38],
-          skus: ["SIGN"],
-          status: "sent",
-        },
-        justrite: {
+        tailspin: {
           erpNumber: "A-100",
           itemIds: [40],
           skus: ["CAB1"],
+          status: "sent",
+        },
+        wingtip: {
+          erpNumber: "B-200",
+          itemIds: [38],
+          skus: ["SIGN"],
           status: "sent",
         },
       },
@@ -299,20 +299,20 @@ describe("Given two ERPs", () => {
     await paymentFromErp(
       {},
       ORDER_ID,
-      payment({ erpId: "accuform", erpNumber: "B-200" }),
+      payment({ erpId: "wingtip", erpNumber: "B-200" }),
       deps,
     );
 
     expect(deps.increaseCompanyBalance.mock.calls[0][2].comment).toBe(
-      "Paid in Accuform ERP (payment 7000000001, invoice 0000000101)",
+      "Paid in Wingtip ERP (payment 7000000001, invoice 0000000101)",
     );
     expect(deps.addComment).toHaveBeenCalledExactlyOnceWith(
       {},
       ORDER_ID,
-      staffComment("Paid in Accuform ERP (payment 7000000001)"),
+      staffComment("Paid in Wingtip ERP (payment 7000000001)"),
     );
     expect((await readLedger()).map((e) => [e.id, e.erpId])).toEqual([
-      ["accuform/7000000001", "accuform"],
+      ["wingtip/7000000001", "wingtip"],
     ]);
   });
 

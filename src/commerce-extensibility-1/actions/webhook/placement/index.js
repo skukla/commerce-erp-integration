@@ -35,7 +35,7 @@ const ERP_TIMEOUT_MS = 4000;
  * The whole check's limit, inside Commerce's 10 s hard timeout. The ERP calls have their own
  * 4 s limit, but the Commerce reads before them (the buyer's company, each line's owner) have
  * none, and on a slow store they ran to 16 s, so Runtime killed the action and Commerce
- * refused every order with the fallback message (measured on Justrite 2026-10-02, AB-55).
+ * refused every order with the fallback message (measured on Tailspin 2026-10-02, AB-55).
  * Past this, the order goes through: the same fail-open rule as a slow ERP.
  */
 export const PLACEMENT_DEADLINE_MS = 8000;

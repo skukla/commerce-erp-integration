@@ -139,7 +139,7 @@ describe("Given the ERP writing a tier price into a company's shared catalog", (
 
 /*
  * Detach is a web action: its answer is cut off at 60 seconds. One write at a time over a
- * demo's worth of prices outran it (Justrite, 2026-10-02: a reset stopped before its wipe).
+ * demo's worth of prices outran it (Tailspin, 2026-10-02: a reset stopped before its wipe).
  */
 describe("Given a ledger holding the prices of many products", () => {
   const writeFor = async (sku, quantity) =>

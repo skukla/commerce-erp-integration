@@ -83,7 +83,7 @@ export async function splitLines(params, order, erps, deps) {
   const ownerOfItem = new Map();
   // A line's key: its item_id, or its place in the order when it has none. Before Commerce
   // saves the order (the placement check) no line has an id, and keying them all by the same
-  // missing one sent every line to the last line's ERP (Justrite, 2026-10-02, AB-55).
+  // missing one sent every line to the last line's ERP (Tailspin, 2026-10-02, AB-55).
   const keyOf = (line) => line.item_id ?? `line-${lines.indexOf(line)}`;
   for (const line of lines.filter((l) => !l.parent_item_id && l.sku)) {
     // biome-ignore lint/performance/noAwaitInLoops: a few lines, in order
@@ -319,7 +319,7 @@ function combine(label, outcomes, notes) {
  * Whether a part needs no send: its ERP already holds it (it answered a sales order number), or
  * its send ended for good. Every message from the ERP moves a part's status on (confirmed,
  * shipped, invoiced, held, cancelled), and a list of "done" statuses missed those, so every
- * later save of the order sent each part again and set its status back to sent (Justrite,
+ * later save of the order sent each part again and set its status back to sent (Tailspin,
  * 2026-10-02, AB-56). A part with no number (a failed send, or one held while its ERP blocks
  * the company) is still sent.
  */

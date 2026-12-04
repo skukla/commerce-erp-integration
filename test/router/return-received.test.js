@@ -28,8 +28,8 @@ function memoryState() {
 }
 
 const ERPS = [
-  { adapter: "demo-erp", connection: {}, id: "justrite", name: "Justrite ERP" },
-  { adapter: "demo-erp", connection: {}, id: "accuform", name: "Accuform ERP" },
+  { adapter: "demo-erp", connection: {}, id: "tailspin", name: "Tailspin ERP" },
+  { adapter: "demo-erp", connection: {}, id: "wingtip", name: "Wingtip ERP" },
 ];
 const ORDER = "5000000002";
 const ORDER_ID = 31;
@@ -58,7 +58,7 @@ const RETURN = {
   status: "authorized",
 };
 
-/** The ERP's event value: Accuform's return order RB-1 received, its line 38 (qty 2). */
+/** The ERP's event value: Wingtip's return order RB-1 received, its line 38 (qty 2). */
 const received = (over = {}) => ({
   commerceReturnId: 4,
   erpNumber: "B-200",
@@ -90,26 +90,26 @@ beforeEach(async () => {
   resetOrderReturnsClient(state);
   await writeOrderParts(ORDER, {
     parts: {
-      accuform: { erpNumber: "B-200", itemIds: [38, 39], status: "sent" },
-      justrite: { erpNumber: "A-100", itemIds: [40], status: "sent" },
+      tailspin: { erpNumber: "A-100", itemIds: [40], status: "sent" },
+      wingtip: { erpNumber: "B-200", itemIds: [38, 39], status: "sent" },
     },
   });
   await writeOrderReturn(4, {
     orderId: ORDER_ID,
     orderIncrementId: ORDER,
     pieces: {
-      accuform: {
-        items: [
-          { commerceItemId: 38, orderItemId: 39, qty: 2, returnItemId: 11 },
-        ],
-        returnNumber: "RB-1",
-        status: "sent",
-      },
-      justrite: {
+      tailspin: {
         items: [
           { commerceItemId: 40, orderItemId: 40, qty: 1, returnItemId: 12 },
         ],
         returnNumber: "RA-1",
+        status: "sent",
+      },
+      wingtip: {
+        items: [
+          { commerceItemId: 38, orderItemId: 39, qty: 2, returnItemId: 11 },
+        ],
+        returnNumber: "RB-1",
         status: "sent",
       },
     },
@@ -127,10 +127,10 @@ describe("Given one of two ERPs received its goods", () => {
     expect(deps.addReturnComment).toHaveBeenCalledExactlyOnceWith(
       {},
       4,
-      "Goods received by Accuform ERP (return order RB-1)",
+      "Goods received by Wingtip ERP (return order RB-1)",
     );
-    expect((await readOrderReturn(4)).pieces.accuform.status).toBe("received");
-    expect((await readOrderReturn(4)).pieces.justrite.status).toBe("sent");
+    expect((await readOrderReturn(4)).pieces.wingtip.status).toBe("received");
+    expect((await readOrderReturn(4)).pieces.tailspin.status).toBe("sent");
   });
 
   test("Then its item (returned by the child line) is received for that quantity, and the return is partly received", async () => {
@@ -162,7 +162,7 @@ describe("Given one of two ERPs received its goods", () => {
     await returnReceivedFromErp(
       {},
       received({
-        erpId: "justrite",
+        erpId: "tailspin",
         erpNumber: "A-100",
         items: [{ orderItemId: 40, qty: 1, sku: "CAB1" }],
         returnNumber: "RA-1",
@@ -171,7 +171,7 @@ describe("Given one of two ERPs received its goods", () => {
     );
 
     expect(deps.addReturnComment.mock.calls[0][2]).toBe(
-      "Goods received by Justrite ERP (return order RA-1)",
+      "Goods received by Tailspin ERP (return order RA-1)",
     );
   });
 });

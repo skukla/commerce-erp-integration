@@ -1,7 +1,7 @@
 /*
  * The two company balance writes of the payment leg (AB-26s): a payment the ERP posted gives
  * the company its credit back (increaseBalance, operation type 4, Reimbursed), and a demo
- * reset takes it back (decreaseBalance, type 4). Both measured live on Justrite 2026-10-02:
+ * reset takes it back (decreaseBalance, type 4). Both measured live on Tailspin 2026-10-02:
  * each answers true and moves the company's available credit by the value; the history row
  * reads type 4 with the purchase order and the comment. The client is a stand-in recording
  * each request.
@@ -22,7 +22,7 @@ import {
 const answer = (body) => ({ json: () => Promise.resolve(body) });
 
 const MOVE = {
-  comment: "Paid in Justrite ERP (payment 7000000001, invoice 0000000101)",
+  comment: "Paid in Tailspin ERP (payment 7000000001, invoice 0000000101)",
   currency: "USD",
   orderIncrement: "5000000002",
   purchaseOrder: "7000000001",

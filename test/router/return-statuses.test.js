@@ -4,7 +4,7 @@
  * received when its goods are back, approved when it credits them. The return is read first and
  * written back with its header whole, because a write without its increment_id renumbers it,
  * and with only the items this write moves, because Commerce refuses to save an item that is
- * already approved ("Could not save the RMA entity", live on Justrite 2026-10-02).
+ * already approved ("Could not save the RMA entity", live on Tailspin 2026-10-02).
  */
 import {
   moveReturnItems,
@@ -12,7 +12,7 @@ import {
   RETURN_STATUS,
 } from "#router/return-statuses";
 
-/** A return of two lines: item 11 (order line 38, Accuform's), item 12 (order line 40, Justrite's). */
+/** A return of two lines: item 11 (order line 38, Wingtip's), item 12 (order line 40, Tailspin's). */
 function aReturn(over = {}) {
   return {
     comments: [{ comment: "made by staff" }],
@@ -254,7 +254,7 @@ describe("Given the return is moved in Commerce", () => {
   });
 
   test("Then an item already approved is left out of the write, and the return still closes", async () => {
-    // Live on Justrite 2026-10-02 (return 3): one ERP's line approved, the other's received;
+    // Live on Tailspin 2026-10-02 (return 3): one ERP's line approved, the other's received;
     // the second ERP's credit wrote both items and Commerce answered 400 "Could not save the
     // RMA entity". The same write with only the moving item closed the return.
     const halfApproved = aReturn({

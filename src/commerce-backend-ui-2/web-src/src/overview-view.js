@@ -158,7 +158,7 @@ export function todayCounts(history, now, timeZone) {
 /**
  * What waits to be sent now, over every ERP: the messages each has not delivered yet, and a
  * line naming the ERPs that have any. Not `counts.events`, which counts delivered ones too
- * (JustRite 2026-10-22: 4 shown waiting, none were).
+ * (Tailspin 2026-10-22: 4 shown waiting, none were).
  * @param {object[]} erps the listed ERPs
  * @returns {{ total: number, foot: string }}
  */

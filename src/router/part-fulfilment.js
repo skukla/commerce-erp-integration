@@ -319,7 +319,7 @@ const hasId = (id) => id !== undefined && id !== null;
  * The lines a Commerce shipment or invoice covers, as the ERP names them. The Invoice Saved
  * event names no lines (its subscription asks for none, app.commerce.config.ts), so an
  * invoice's are read from Commerce. "No lines" is never read as "the whole order": on
- * Justrite, 2026-10-02, that told one ERP's partial invoice to the other ERP, which had not
+ * Tailspin, 2026-10-02, that told one ERP's partial invoice to the other ERP, which had not
  * confirmed its part and refused it.
  */
 async function linesOfDocument(params, kind, doc, order, deps) {
@@ -332,7 +332,7 @@ async function linesOfDocument(params, kind, doc, order, deps) {
     listed = asList(invoice?.items);
   }
   // A configurable's child line travels with its parent: the ERP's sales order holds the
-  // parent only, and refuses a child it does not know (live on Justrite 2026-10-02).
+  // parent only, and refuses a child it does not know (live on Tailspin 2026-10-02).
   const children = new Set(
     asList(order.items)
       .filter((line) => line.parent_item_id)

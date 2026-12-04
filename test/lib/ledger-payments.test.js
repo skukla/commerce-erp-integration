@@ -41,7 +41,7 @@ const PAYMENT = {
   companyId: "21",
   creditId: 22,
   currency: "USD",
-  erpId: "justrite",
+  erpId: "tailspin",
   incrementId: "5000000002",
   paymentNumber: "7000000001",
 };
@@ -59,9 +59,9 @@ describe("Given a payment reimbursed to a company's credit", () => {
         companyId: "21",
         creditId: 22,
         currency: "USD",
-        erpId: "justrite",
+        erpId: "tailspin",
         field: "balance",
-        id: "justrite/7000000001",
+        id: "tailspin/7000000001",
         incrementId: "5000000002",
         kind: "payment",
         paymentNumber: "7000000001",
@@ -94,18 +94,18 @@ describe("Given a payment reimbursed to a company's credit", () => {
     await recordPaymentWrite(PAYMENT);
     await recordPaymentWrite({
       ...PAYMENT,
-      erpId: "accuform",
+      erpId: "wingtip",
       paymentNumber: "7000000001",
     });
     const w = writers();
 
-    await revertLedger(w, "justrite");
+    await revertLedger(w, "tailspin");
 
     expect(w.payment.mock.calls.map(([e]) => e.id)).toEqual([
-      "justrite/7000000001",
+      "tailspin/7000000001",
     ]);
     expect((await readLedger()).map((e) => e.id)).toEqual([
-      "accuform/7000000001",
+      "wingtip/7000000001",
     ]);
   });
 });

@@ -2,7 +2,7 @@
  * The writes this integration made to a Commerce product for an ERP event, remembered for a
  * short while so the save event each write raises is not imported back into the ERP (AB-62).
  *
- * Measured on Justrite, 2026-10-02, from the ERP's journal: the ERP renamed a product and
+ * Measured on Tailspin, 2026-10-02, from the ERP's journal: the ERP renamed a product and
  * Commerce followed; eleven seconds later Commerce's save event came back and was imported;
  * the ERP renamed the product back; and eight seconds after that a SECOND save event from the
  * first rename was imported, putting the first name back into the ERP. The handler for the

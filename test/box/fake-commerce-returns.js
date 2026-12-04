@@ -213,7 +213,7 @@ export function createFakeReturns({
       });
       return String(id);
     },
-    // The reason labels the Justrite sandbox answers (GET returnsAttributeMetadata, 2026-10-02).
+    // The reason labels the Tailspin sandbox answers (GET returnsAttributeMetadata, 2026-10-02).
     returnReasonLabels: () =>
       Promise.resolve(
         new Map([
@@ -228,7 +228,7 @@ export function createFakeReturns({
       if (!next.increment_id) {
         next.increment_id = String(nextId()).padStart(9, "0");
       }
-      // Commerce keeps the items a write leaves out (Justrite, 2026-10-02).
+      // Commerce keeps the items a write leaves out (Tailspin, 2026-10-02).
       const sent = new Map(next.items.map((i) => [i.entity_id, i]));
       db().returns.set(Number(returnId), {
         ...next,

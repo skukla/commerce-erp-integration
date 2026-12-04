@@ -133,7 +133,7 @@ describe("Given a mixed order and two ERPs", () => {
     expect(again.outcome).toBe("skipped");
   });
 
-  // Live on Justrite 2026-10-02 (order 5000000005): after the ERPs confirmed and invoiced,
+  // Live on Tailspin 2026-10-02 (order 5000000005): after the ERPs confirmed and invoiced,
   // every later order save sent each part again ("Sent to … ERP, waiting for confirmation")
   // and set its status back to sending/sent, losing "invoiced".
   test.each(["confirmed", "shipped", "invoiced", "held", "cancelled"])(
@@ -209,7 +209,7 @@ describe("Given lines no ERP or two ERPs claim", () => {
 
 describe("Given an order not yet saved (the placement check's payload)", () => {
   // Before Commerce saves the order its lines carry no item_id (measured 2026-10-02 on
-  // Justrite: the placement check sent a Justrite cabinet AND an Accuform sign to Accuform
+  // Tailspin: the placement check sent a Tailspin cabinet AND a Wingtip sign to Wingtip
   // alone, because every line keyed to the same missing id and the last owner won).
   const UNSAVED = {
     items: [
@@ -298,12 +298,12 @@ describe("Given ERP A owning website base and ERP B owning products by attribute
 });
 
 /*
- * Owner, 2026-10-09: an ERP owning `all` is the catch-all. Measured on Justrite: Justrite owns
- * all, Accuform owns erp_owner=accuform, and the Accuform sign on an order was refused as
- * "claimed by justrite and accuform". Now the sign goes to Accuform and the rest to Justrite.
+ * Owner, 2026-10-09: an ERP owning `all` is the catch-all. Measured on Tailspin: Tailspin owns
+ * all, Wingtip owns erp_owner=wingtip, and the Wingtip sign on an order was refused as
+ * "claimed by tailspin and wingtip". Now the sign goes to Wingtip and the rest to Tailspin.
  */
-describe("Given Justrite owning all and Accuform owning products by attribute", () => {
-  const JUSTRITE_FIRST = [
+describe("Given Tailspin owning all and Wingtip owning products by attribute", () => {
+  const TAILSPIN_FIRST = [
     { ...ERPS[0], settings: { structure_owns: OWNS.ALL } },
     {
       ...ERPS[1],
@@ -316,7 +316,7 @@ describe("Given Justrite owning all and Accuform owning products by attribute", 
 
   test("Then a tagged line goes to the attribute ERP alone and the untagged lines to the catch-all, with no conflict", async () => {
     const d = deps({ SIGN1: "brand-b" });
-    const result = await routeOrder({}, ORDER, d, JUSTRITE_FIRST);
+    const result = await routeOrder({}, ORDER, d, TAILSPIN_FIRST);
     expect(sentLines(d)).toEqual([
       { erp: "https://a.example", skus: ["CAB1", "CAB2"] },
       { erp: "https://b.example", skus: ["SIGN1"] },
@@ -329,7 +329,7 @@ describe("Given Justrite owning all and Accuform owning products by attribute", 
 
   test("Then an order of untagged lines only goes whole to the catch-all", async () => {
     const d = deps({});
-    await routeOrder({}, ORDER, d, JUSTRITE_FIRST);
+    await routeOrder({}, ORDER, d, TAILSPIN_FIRST);
     expect(sentLines(d)).toEqual([
       { erp: "https://a.example", skus: ["CAB1", "SIGN1", "CAB2"] },
     ]);
