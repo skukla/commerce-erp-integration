@@ -340,7 +340,7 @@ describe("Given the Structure settings (business-structure plan, step 02)", () =
     expect(lib.saveProblem({ structure_owns: "sources" })).toMatch(ONE_OF_OWNS);
     expect(lib.saveProblem({ structure_owns: "websites" })).toBeNull();
     expect(
-      lib.saveProblem({ structure_owns_websites: "base, justrite_b2b" }),
+      lib.saveProblem({ structure_owns_websites: "base, tailspin_b2b" }),
     ).toBeNull();
     expect(lib.saveProblem({ structure_owns_websites: "" })).toBeNull();
     expect(lib.saveProblem({ structure_owns_websites: "Base Site" })).toMatch(

@@ -79,9 +79,9 @@ async function owning(params, line, entries, ownsSku) {
  * 2. else the ERPs owning `all`: THE CATCH-ALL (owner, 2026-10-09). An `all` ERP owns every
  *    product no other ERP claims by a product rule, and never competes with an attribute ERP
  *    for a tagged product. Two `all` ERPs both claim, which is the same setup error. Measured
- *    on Justrite: Justrite owned `all`, Accuform owned erp_owner=accuform, and an Accuform
- *    sign was refused as "claimed by justrite and accuform"; now it goes to Accuform and the
- *    untagged products to Justrite.
+ *    on Tailspin: Tailspin owned `all`, Wingtip owned erp_owner=wingtip, and a Wingtip
+ *    sign was refused as "claimed by tailspin and wingtip"; now it goes to Wingtip and the
+ *    untagged products to Tailspin.
  * 3. else the ERPs owning by website. A PRODUCT RULE BEATS A WEBSITE RULE (owner,
  *    2026-10-02; AB-64): a cart belongs to one website, so an order comes from exactly one,
  *    and a website rule can only ever send the whole order to one ERP. The website rule is

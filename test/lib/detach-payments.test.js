@@ -1,7 +1,7 @@
 /*
  * A demo reset takes back the credit a payment gave a company (AB-26s, principle 1): the ledger's
  * payment entry reaches decreaseBalance, operation type 4, for the same amount, on the same
- * credit, naming the same order and payment. Measured live on Justrite 2026-10-02: that call
+ * credit, naming the same order and payment. Measured live on Tailspin 2026-10-02: that call
  * puts the available credit back to the cent. The ledger is the real one in memory; Commerce
  * is a stand-in recording the call.
  */

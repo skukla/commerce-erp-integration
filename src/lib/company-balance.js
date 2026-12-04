@@ -4,7 +4,7 @@
  * balance when it is placed, and a payment the ERP posts for its invoice gives that much back.
  *
  * Both writes are operation type 4, Reimbursed, so the company's credit history reads them as
- * what they are. Measured live on Justrite 2026-10-02: increaseBalance answers true and raises
+ * what they are. Measured live on Tailspin 2026-10-02: increaseBalance answers true and raises
  * the available credit by the value; decreaseBalance with type 4 takes it back to the cent; the
  * history row shows type 4, the purchase order and the comment. Adobe reference:
  * developer.adobe.com/commerce/webapi/rest/b2b/credit-manage/.

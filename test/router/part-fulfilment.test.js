@@ -419,7 +419,7 @@ describe("Given Commerce ships or invoices lines of two ERPs' parts", () => {
     expect(bBody.lines).toEqual([{ customerLineReference: "2", qty: 5 }]);
   });
 
-  // Live on Justrite 2026-10-02: Commerce's shipment event lists a configurable's child line
+  // Live on Tailspin 2026-10-02: Commerce's shipment event lists a configurable's child line
   // beside its parent, and the router's part holds both ids; the ERP's sales order holds only
   // the parent, so it answered 400 "Commerce order item 55 is not on this order" to every
   // echo of its own shipment, and the event was delivered again for hours.
@@ -523,7 +523,7 @@ describe("Given Commerce ships or invoices lines of two ERPs' parts", () => {
     expect(invoice.mock.calls[0][1]).toBe("B-200");
   });
 
-  // Live on Justrite 2026-10-02: the Invoice Saved event names no lines (its subscription
+  // Live on Tailspin 2026-10-02: the Invoice Saved event names no lines (its subscription
   // asks for none), "no lines" was read as "the whole order", and ERP A's partial invoice was
   // told to ERP B, which had not confirmed and refused it.
   test("Then an invoice event that names no lines is read from Commerce, and only the ERP whose lines it covers is told", async () => {

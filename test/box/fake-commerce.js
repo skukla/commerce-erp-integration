@@ -709,7 +709,7 @@ export function createFakeCommerce() {
       const inv = db.invoices.find((s) => s.entity_id === Number(invoiceId));
       // Only the fields the Invoice Saved subscription names (app.commerce.config.ts): the
       // event carries NO lines. Sending the lines here hid that a partial invoice was told
-      // to every ERP of a split order (Justrite, 2026-10-02).
+      // to every ERP of a split order (Tailspin, 2026-10-02).
       const { entity_id, increment_id, order_id, state } = inv;
       return {
         data: { value: { entity_id, increment_id, order_id, state } },

@@ -67,7 +67,7 @@ function discountOf(item) {
 /**
  * What one ERP's part of a split order comes to: its own lines' quantity times price, plus
  * their tax, less their discounts. Shipping is the order's, not a part's, so no part carries it (no ERP
- * owns shipping; Commerce puts it on its first invoice). Live on Justrite 2026-10-02 each
+ * owns shipping; Commerce puts it on its first invoice). Live on Tailspin 2026-10-02 each
  * part was sent with the whole order's grand total and the ERP invoiced it.
  */
 function partTotal(lines) {

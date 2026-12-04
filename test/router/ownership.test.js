@@ -119,61 +119,61 @@ describe("Given a website ERP A on base and an attribute ERP B", () => {
 /*
  * Owner, 2026-10-09: an ERP whose rule is `all` is the CATCH-ALL. It owns every product no
  * other ERP claims by a product rule, and never competes with an attribute ERP for a tagged
- * product. Measured on Justrite: Justrite owns `all`, Accuform owns erp_owner=accuform, and
- * an order for an Accuform sign was refused as "claimed by justrite and accuform".
+ * product. Measured on Tailspin: Tailspin owns `all`, Wingtip owns erp_owner=wingtip, and
+ * an order for a Wingtip sign was refused as "claimed by tailspin and wingtip".
  */
-describe("Given Justrite owning all and Accuform owning by attribute", () => {
-  const JUSTRITE = { id: "justrite", settings: { structure_owns: "all" } };
-  const ACCUFORM = {
-    id: "accuform",
+describe("Given Tailspin owning all and Wingtip owning by attribute", () => {
+  const TAILSPIN = { id: "tailspin", settings: { structure_owns: "all" } };
+  const WINGTIP = {
+    id: "wingtip",
     settings: {
       structure_owns: "attribute",
-      structure_owns_attribute: "erp_owner=accuform",
+      structure_owns_attribute: "erp_owner=wingtip",
     },
   };
   const owns = (p, sku, settings, websiteCode) =>
     ownsLine(p, { sku, websiteCode }, settings, {
       productAttributes: async (_p, s) =>
-        s === "ACC-MADC-AL" ? { erp_owner: "accuform" } : {},
+        s === "WNG-SIGN-AL" ? { erp_owner: "wingtip" } : {},
       websiteCodesOf: async () => ["base"],
     });
 
-  test("Then a tagged product is Accuform's alone: the catch-all does not compete", async () => {
+  test("Then a tagged product is Wingtip's alone: the catch-all does not compete", async () => {
     expect(
       await ownersOfLine(
         {},
-        { sku: "ACC-MADC-AL", websiteCode: "base" },
-        [JUSTRITE, ACCUFORM],
+        { sku: "WNG-SIGN-AL", websiteCode: "base" },
+        [TAILSPIN, WINGTIP],
         owns,
       ),
-    ).toEqual(["accuform"]);
+    ).toEqual(["wingtip"]);
     expect(
-      await ownersOf({}, "ACC-MADC-AL", [ACCUFORM, JUSTRITE], owns),
-    ).toEqual(["accuform"]);
+      await ownersOf({}, "WNG-SIGN-AL", [WINGTIP, TAILSPIN], owns),
+    ).toEqual(["wingtip"]);
   });
 
-  test("Then an untagged product is Justrite's alone", async () => {
+  test("Then an untagged product is Tailspin's alone", async () => {
     expect(
       await ownersOfLine(
         {},
         { sku: "CAB1", websiteCode: "base" },
-        [JUSTRITE, ACCUFORM],
+        [TAILSPIN, WINGTIP],
         owns,
       ),
-    ).toEqual(["justrite"]);
-    expect(await ownersOf({}, "CAB1", [ACCUFORM, JUSTRITE], owns)).toEqual([
-      "justrite",
+    ).toEqual(["tailspin"]);
+    expect(await ownersOf({}, "CAB1", [WINGTIP, TAILSPIN], owns)).toEqual([
+      "tailspin",
     ]);
   });
 
   test("Then two all ERPs both claim an untagged product: a setup error, as two attribute claims are", async () => {
     const SECOND = { id: "second", settings: { structure_owns: "all" } };
     expect(
-      await ownersOf({}, "CAB1", [JUSTRITE, ACCUFORM, SECOND], owns),
-    ).toEqual(["justrite", "second"]);
+      await ownersOf({}, "CAB1", [TAILSPIN, WINGTIP, SECOND], owns),
+    ).toEqual(["tailspin", "second"]);
     expect(
-      await ownersOf({}, "ACC-MADC-AL", [JUSTRITE, ACCUFORM, SECOND], owns),
-    ).toEqual(["accuform"]);
+      await ownersOf({}, "WNG-SIGN-AL", [TAILSPIN, WINGTIP, SECOND], owns),
+    ).toEqual(["wingtip"]);
   });
 
   test("Then a website ERP still comes last: the catch-all takes an untagged line from its website", async () => {
@@ -185,15 +185,15 @@ describe("Given Justrite owning all and Accuform owning by attribute", () => {
       await ownersOfLine(
         {},
         { sku: "CAB1", websiteCode: "base" },
-        [SITE, ACCUFORM, JUSTRITE],
+        [SITE, WINGTIP, TAILSPIN],
         owns,
       ),
-    ).toEqual(["justrite"]);
+    ).toEqual(["tailspin"]);
     expect(
       await ownersOfLine(
         {},
         { sku: "CAB1", websiteCode: "base" },
-        [SITE, ACCUFORM],
+        [SITE, WINGTIP],
         owns,
       ),
     ).toEqual(["site"]);

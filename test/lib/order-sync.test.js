@@ -428,9 +428,9 @@ describe("Given an order with a promotion on a line", () => {
   });
 });
 
-// Live on Justrite 2026-10-02 (order 5000000008): each ERP's part was sent with the WHOLE
-// order's grand total (332.28), so the Justrite ERP invoiced 332.28 for a 274.86 part (the gap
-// read as tax) and Accuform 332.28 for 42.42. With payments that double-counts what is owed.
+// Live on Tailspin 2026-10-02 (order 5000000008): each ERP's part was sent with the WHOLE
+// order's grand total (332.28), so the Tailspin ERP invoiced 332.28 for a 274.86 part (the gap
+// read as tax) and Wingtip 332.28 for 42.42. With payments that double-counts what is owed.
 describe("Given one ERP's part of a split order", () => {
   const ORDER = {
     base_grand_total: 332.28,

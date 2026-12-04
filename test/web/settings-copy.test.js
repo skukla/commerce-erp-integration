@@ -61,11 +61,11 @@ describe("Given each setting's words", () => {
   });
 
   test("Then the ownership choices say what All products means with several ERPs: the catch-all (owner, 2026-10-09)", () => {
-    const erp = { id: "justrite", name: "Justrite ERP" };
+    const erp = { id: "tailspin", name: "Tailspin ERP" };
     const { more } = settingText("structure_owns", erp);
     expect(more).toMatch(CATCH_ALL_WORDS);
     expect(more).not.toMatch(DELETED_WORDS);
-    expect(more).toContain("Default: products whose attribute names justrite.");
+    expect(more).toContain("Default: products whose attribute names tailspin.");
   });
 });
 

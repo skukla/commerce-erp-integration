@@ -439,7 +439,7 @@ describe("Pair in a box: the entity matrix, both directions", () => {
     expect(number).toBeTruthy();
   });
 
-  // Justrite, 2026-10-02 (AB-62): Commerce raised two save events for the first rename, the
+  // Tailspin, 2026-10-02 (AB-62): Commerce raised two save events for the first rename, the
   // second after the ERP had renamed back, and it put the first name back into the ERP.
   test("Sellable item, ERP → Commerce → ERP: a rename, its echo, a rename back and the first rename's late second echo leave both systems on the second name; a rename made in Commerce still reaches the ERP", async () => {
     await seeded();

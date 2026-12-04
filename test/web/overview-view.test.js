@@ -18,7 +18,7 @@ const NOW = new Date("2026-09-28T15:00:00Z");
 
 const NORTHWIND = {
   appearance: { logo: "cube", nav: "rail", palette: "teal" },
-  // Four messages on record, all delivered: none waits (JustRite, 2026-10-22).
+  // Four messages on record, all delivered: none waits (Tailspin, 2026-10-22).
   counts: { businessPartners: 5, events: 4, products: 3, salesOrders: 3 },
   eventsPending: 0,
   id: "erp",

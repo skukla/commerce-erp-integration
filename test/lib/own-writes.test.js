@@ -1,7 +1,7 @@
 /*
  * lib/own-writes: the name and price this integration wrote to a Commerce product for an ERP
  * event, remembered for two minutes so the save event that write raises is not imported back
- * into the ERP (AB-62, Justrite 2026-10-02: a late echo of a first rename undid a second).
+ * into the ERP (AB-62, Tailspin 2026-10-02: a late echo of a first rename undid a second).
  */
 import {
   ERP_ECHO_TTL_SECONDS,
@@ -95,14 +95,14 @@ describe("Given a product write the integration made", () => {
 
   test("Then the record is kept in State for two minutes, under a key State accepts for any SKU", async () => {
     const put = vi.spyOn(state, "put");
-    await noteProductWrite("51BSCU/BL BK", { name: "Cabinet", price: 99.5 });
+    await noteProductWrite("CAB201/BL BK", { name: "Cabinet", price: 99.5 });
     expect(put).toHaveBeenCalledTimes(1);
     const [key, value, options] = put.mock.calls[0];
     expect(key).toMatch(HASHED_KEY);
     expect(JSON.parse(value)).toEqual({ at: "2026-10-02T16:06:34.000Z" });
     expect(options).toEqual({ ttl: 120 });
     expect(
-      await isOwnProductWrite("51BSCU/BL BK", { name: "Cabinet", price: 99.5 }),
+      await isOwnProductWrite("CAB201/BL BK", { name: "Cabinet", price: 99.5 }),
     ).toBe(true);
   });
 

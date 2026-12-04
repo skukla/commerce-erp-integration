@@ -43,7 +43,7 @@ describe("Given a credit memo of some of an order's lines", () => {
       {},
       31,
       [{ order_item_id: 38, qty: 2 }],
-      "Credited in Accuform ERP (credit memo 9500000001)",
+      "Credited in Wingtip ERP (credit memo 9500000001)",
     );
 
     expect(id).toBe("7");
@@ -57,7 +57,7 @@ describe("Given a credit memo of some of an order's lines", () => {
           shipping_amount: 0,
         },
         comment: {
-          comment: "Credited in Accuform ERP (credit memo 9500000001)",
+          comment: "Credited in Wingtip ERP (credit memo 9500000001)",
           is_visible_on_front: 0,
         },
         items: [{ order_item_id: 38, qty: 2 }],
@@ -119,17 +119,17 @@ describe("Given a return", () => {
 
   // The field names are the RMA comment's own (admin, customer_notified, visible_on_front):
   // the order comment's is_admin / is_customer_notified answer 400 "IsAdmin is not supported"
-  // (Justrite sandbox, 2026-10-02; this body read back as written).
+  // (Tailspin sandbox, 2026-10-02; this body read back as written).
   test("Then a comment is POST returns/{id}/comments, for staff only", async () => {
     mockPost.mockReturnValueOnce(answer(true));
 
-    await addReturnComment({}, 4, "Sent to Accuform ERP as return order 1");
+    await addReturnComment({}, 4, "Sent to Wingtip ERP as return order 1");
 
     expect(mockPost).toHaveBeenCalledExactlyOnceWith("returns/4/comments", {
       json: {
         data: {
           admin: true,
-          comment: "Sent to Accuform ERP as return order 1",
+          comment: "Sent to Wingtip ERP as return order 1",
           customer_notified: false,
           rma_entity_id: 4,
           visible_on_front: false,
