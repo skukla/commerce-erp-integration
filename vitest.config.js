@@ -20,7 +20,16 @@ export default defineConfig({
     include: ["test/**/*.test.js"],
     // Spectrum 2's built files import their CSS, which Node cannot load. Run through Vite,
     // a CSS import is empty, so a test can render the page's Spectrum parts unmocked.
-    server: { deps: { inline: [/@react-spectrum\/s2/] } },
+    // The installer in Adobe's app library goes through Vite too, so a test can run it for
+    // real against stand-ins for App Builder's storage (test/installation).
+    server: {
+      deps: {
+        inline: [
+          /@react-spectrum\/s2/,
+          /aio-commerce-lib-app\/dist\/es\/(?:actions\/installation|common-|management-|repository-|utils-)/,
+        ],
+      },
+    },
     silent: true,
     testTimeout: 30_000,
   },

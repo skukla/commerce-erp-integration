@@ -1,0 +1,90 @@
+{
+  "events": {
+    "observer.catalog_product_save_commit_after": [
+      "provider commerce",
+      "id",
+      "sku",
+      "name",
+      "price",
+      "type_id",
+      "created_at",
+      "updated_at"
+    ],
+    "observer.catalog_product_delete_commit_after": [
+      "provider commerce",
+      "id",
+      "sku",
+      "erp_owner"
+    ],
+    "observer.company_save_commit_after": ["provider commerce", "entity_id"],
+    "observer.sales_order_save_commit_after": [
+      "provider commerce",
+      "increment_id",
+      "store_id",
+      "ext_order_id",
+      "customer_email",
+      "customer_group_id",
+      "customer_id",
+      "base_grand_total",
+      "base_currency_code",
+      "created_at",
+      "updated_at",
+      "_isNew",
+      "state",
+      "status",
+      "items[].item_id",
+      "items[].sku",
+      "items[].qty_ordered",
+      "items[].base_price",
+      "items[].base_discount_amount",
+      "items[].base_tax_amount",
+      "items[].parent_item_id"
+    ],
+    "observer.sales_order_shipment_save_after": [
+      "provider commerce",
+      "entity_id",
+      "order_id",
+      "increment_id",
+      "items[].order_item_id",
+      "items[].qty",
+      "items[].sku",
+      "extension_attributes.source_code"
+    ],
+    "observer.sales_order_invoice_save_after": [
+      "provider commerce",
+      "entity_id",
+      "order_id",
+      "increment_id",
+      "state"
+    ],
+    "observer.rma_save_commit_after": [
+      "provider commerce",
+      "entity_id",
+      "increment_id",
+      "order_id",
+      "status"
+    ],
+    "observer.cataloginventory_stock_item_save_commit_after": [
+      "provider commerce",
+      "item_id",
+      "product_id",
+      "qty",
+      "is_in_stock"
+    ],
+    "be-observer.catalog_product_update": ["provider erp"],
+    "be-observer.catalog_stock_update": ["provider erp"],
+    "be-observer.sales_order_status_update": ["provider erp"],
+    "be-observer.sales_order_shipment_create": ["provider erp"],
+    "be-observer.sales_order_invoice_create": ["provider erp"],
+    "be-observer.sales_order_cancel": ["provider erp"],
+    "be-observer.sales_order_hold": ["provider erp"],
+    "be-observer.sales_order_creditmemo_create": ["provider erp"],
+    "be-observer.sales_order_payment_create": ["provider erp"],
+    "be-observer.rma_status_update": ["provider erp"],
+    "be-observer.company_credit_update": ["provider erp"],
+    "be-observer.company_status_update": ["provider erp"],
+    "be-observer.company_contract_update": ["provider erp"]
+  },
+  "fingerprint": "3e93331e5c25557969521f36fb04aed2ef542b7eb75471d83cdd97fc32fc22fd",
+  "version": "0.14.0"
+}

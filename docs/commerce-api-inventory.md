@@ -22,7 +22,7 @@ row says otherwise.
 | `POST products`, `DELETE products/{sku}` | kit `createProduct`, `deleteProduct` | kit scaffolding; not called by our flows | present, unused |
 | `GET inventory/source-items` (`sku` filter) | `warehousesOfSku`, `sourceCodesOf` | a product's stock at every source, sent on the product and stock events and after a move | used today |
 | `POST inventory/source-items` | `setStock`; kit stock client | ERP stock → Commerce; revert | used today |
-| `GET inventory/sources` (404-tolerant) | `listSources` | source names → warehouse names | used today |
+| `GET inventory/sources` (404-tolerant) | `listSources` | source names → warehouse names; move stock's pickers, cut down with several ERPs to the owning ERP's own (its `GET health`, `lib/offered-warehouses.js`) and those no ERP holds | used today |
 | `GET company/{id}` | `readCompanyRow`, `getCompany` | company event → partner; block handler | used today |
 | `PUT company/{id}` (`company.status`) | `setCompanyStatus` | block/unblock; revert | used today |
 | `GET companyCredits/company/{id}` | `readCompanyRow`, `getCompanyCredit` | credit limit | used today |

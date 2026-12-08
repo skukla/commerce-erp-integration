@@ -51,9 +51,13 @@ export function makeApi(ims, origin = window.location.origin) {
     keyMap: () => call("keymap"),
     // `{ sku }` or `{ company }`: one entity as both systems hold it (erp/lookup).
     lookup: (query) => call(`lookup?${new URLSearchParams(query).toString()}`),
-    // The product grid's stock move (erp/move-stock): the sources, then the move.
+    // The product grid's stock move (erp/move-stock): the sources the selected products may
+    // move between, then the move.
     moveStock: (body) => call("move-stock", { body, method: "POST" }),
-    moveStockSources: () => call("move-stock"),
+    moveStockSources: (productIds) =>
+      call(
+        `move-stock?${new URLSearchParams({ productIds: productIds.join(",") }).toString()}`,
+      ),
     // The order view's "ERP parts" page: one order's parts by its Commerce order id, and
     // Re-send of one held or failed part (erp/order-parts, erp/resend-part).
     orderParts: (orderId) =>

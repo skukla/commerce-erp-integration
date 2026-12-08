@@ -23,6 +23,22 @@ export function moveIntro(count, erpName, erpNames) {
 }
 
 /**
+ * With several ERPs the page offers only the warehouses the products' owning ERPs may use, and
+ * a move needs two.
+ * @param {{ owners?: string[], sources: object[] }} answer the sources answer; `owners` names
+ *   the ERPs owning the selected products, with several ERPs only
+ * @returns {string|null} why there is nowhere to move the stock, or null
+ */
+export function nowhereToMove({ owners = [], sources }) {
+  if (owners.length === 0 || sources.length > 1) {
+    return null;
+  }
+  return owners.length === 1
+    ? `${owners[0]} has no second warehouse to move this stock to.`
+    : `These products belong to ${owners.join(" and ")}, which do not share two warehouses. Select one ERP's products at a time.`;
+}
+
+/**
  * @param {{ moved: string[], told?: Array<{ name: string, skus: string[] }>,
  *   untold?: string[] }} answer the move's answer
  * @param {string} erpName with one ERP, its name
