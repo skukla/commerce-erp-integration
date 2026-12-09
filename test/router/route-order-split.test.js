@@ -119,6 +119,36 @@ describe("Given a mixed order and two ERPs", () => {
     });
   });
 
+  // AB-81 (owner 2026-10-22): the shipping goes with the lines, by value, so each ERP bills its
+  // share and the parts add up to what the buyer was charged.
+  test("Then the order's shipping is split by each part's value, to the cent, and each part bills its share and keeps it", async () => {
+    const d = deps();
+    // Shipping 10.00, 0.50 off by a shipping discount, plus 0.50 tax: 10.00, from Commerce's own
+    // fields; the grand total also holds 3.00 of gift wrap, which is not shipping.
+    const order = {
+      ...ORDER,
+      base_grand_total: 313,
+      base_shipping_amount: 10,
+      base_shipping_discount_amount: 0.5,
+      base_shipping_tax_amount: 0.5,
+    };
+    await routeOrder({}, order, d, ERPS);
+
+    const sent = d.erp.createOrder.mock.calls.map(([params, body]) => ({
+      erp: params.ERP_BASE_URL,
+      shipping: body.shipping,
+      total: body.total,
+    }));
+    // brand-a holds 200.00 of goods, brand-b 100.00: 6.67 and 3.33 of the 10.00 shipping.
+    expect(sent).toEqual([
+      { erp: "https://a.example", shipping: 6.67, total: 206.67 },
+      { erp: "https://b.example", shipping: 3.33, total: 103.33 },
+    ]);
+    const stored = JSON.parse(state.store.get(orderPartsKey("000000042")));
+    expect(stored.parts["brand-a"].shipping).toBe(6.67);
+    expect(stored.parts["brand-b"].shipping).toBe(3.33);
+  });
+
   test("Then the ERP number is not written onto the Commerce order by any one part (the router decides that in B2)", async () => {
     const d = deps();
     await routeOrder({}, ORDER, d, ERPS);

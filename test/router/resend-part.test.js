@@ -163,6 +163,35 @@ describe("Given a failed part and staff pressing Re-send", () => {
   });
 });
 
+// AB-81: a part sent again bills the same shipping share the split gave it.
+describe("Given an order with shipping, and its failed part sent again", () => {
+  const shipped = { ...ORDER, base_grand_total: 210 };
+
+  test("Then the part bills the share kept on its record", async () => {
+    const record = structuredClone(RECORD);
+    record.parts["brand-b"].shipping = 4.5;
+    await writeOrderParts("000000042", record);
+    const d = deps();
+    d.getOrder.mockResolvedValue(shipped);
+
+    await resendPart({}, { erpId: "brand-b", incrementId: "000000042" }, d);
+
+    const [, body] = d.erp.createOrder.mock.calls[0];
+    expect([body.shipping, body.total]).toEqual([4.5, 104.5]);
+  });
+
+  test("Then a part recorded before shares were kept bills the share the split would give it", async () => {
+    const d = deps();
+    d.getOrder.mockResolvedValue(shipped);
+
+    await resendPart({}, { erpId: "brand-b", incrementId: "000000042" }, d);
+
+    // Both parts hold 100.00 of goods: 5.00 each of the 10.00 shipping.
+    const [, body] = d.erp.createOrder.mock.calls[0];
+    expect([body.shipping, body.total]).toEqual([5, 105]);
+  });
+});
+
 describe("Given a part Re-send must refuse", () => {
   test("Then a part already sent is not sent again", async () => {
     const d = deps();

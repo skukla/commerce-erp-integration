@@ -66,6 +66,10 @@ function seed() {
         {
           base_currency_code: "USD",
           base_grand_total: 140,
+          // Commerce's own shipping figures: this order charges none (AB-81, lib/order-amounts.js).
+          base_shipping_amount: 0,
+          base_shipping_discount_amount: 0,
+          base_shipping_tax_amount: 0,
           created_at: "2026-09-24 10:00:00",
           customer_email: "buyer@northwind.example",
           customer_group_id: 2,

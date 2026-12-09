@@ -23,6 +23,9 @@
  * @property {ErpEntry} erp The ERP that owns these lines.
  * @property {object} order The Commerce order, as the order event carries it.
  * @property {object[]} lines The order's lines this ERP owns (every line while there is one ERP).
+ * @property {boolean} [shared] This is one part of an order several ERPs share.
+ * @property {number} [shipping] A shared part's share of the order's shipping, by the value of
+ *   its lines (lib/order-amounts.js); bill it, so the ERP's payments add up to the order.
  */
 
 /**

@@ -38,7 +38,12 @@
       "items[].base_price",
       "items[].base_discount_amount",
       "items[].base_tax_amount",
-      "items[].parent_item_id"
+      "items[].base_discount_tax_compensation_amount",
+      "items[].parent_item_id",
+      "base_shipping_amount",
+      "base_shipping_discount_amount",
+      "base_shipping_tax_amount",
+      "base_shipping_discount_tax_compensation_amnt"
     ],
     "observer.sales_order_shipment_save_after": [
       "provider commerce",
@@ -85,6 +90,6 @@
     "be-observer.company_status_update": ["provider erp"],
     "be-observer.company_contract_update": ["provider erp"]
   },
-  "fingerprint": "3e93331e5c25557969521f36fb04aed2ef542b7eb75471d83cdd97fc32fc22fd",
-  "version": "0.14.0"
+  "fingerprint": "0942b0fd0f18ed64f9243e63d51578cb6d8c1c7dbdc15a8cf720510f2ecc87db",
+  "version": "0.15.0"
 }

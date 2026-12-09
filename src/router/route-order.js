@@ -18,12 +18,15 @@
  * - each part is recorded (lib/order-parts.js) and sent once: a redelivered order event sends
  *   only the parts that did not reach their ERP;
  * - a configurable product whose variants belong to different ERPs is a setup warning on the
- *   part its ordered variant went to (slice B7), never a reason to hold the order.
+ *   part its ordered variant went to (slice B7), never a reason to hold the order;
+ * - the order's shipping is split with the lines, by each part's value after discounts, and
+ *   each part bills its share (AB-81, lib/order-amounts.js).
  * The ERP number is not written onto the Commerce order by any one part; the combined view is
  * slice B2's.
  */
 import { isBlocked, noteCompanyOrder } from "#lib/erp-blocks";
 import { adapterFor, listErps } from "#lib/erps";
+import { linesValue, shippingOf, shippingShares } from "#lib/order-amounts";
 import {
   FINAL_OUTCOMES,
   partStatusOf,
@@ -338,6 +341,11 @@ async function routeToSeveral(params, event, deps, erps) {
     erps,
     deps,
   );
+  // The shipping goes with the lines (AB-81): each part bills its share, by value.
+  const shipping = shippingShares(
+    shippingOf(order),
+    new Map([...byErp].map(([id, lines]) => [id, linesValue(lines)])),
+  );
   const record = await readOrderParts(order.increment_id);
   record.unrouted = unrouted;
   record.conflicts = conflicts;
@@ -360,6 +368,8 @@ async function routeToSeveral(params, event, deps, erps) {
       itemIds: lines
         .map((l) => Number(l.item_id))
         .filter((id) => Number.isFinite(id)),
+      // Kept, so a part sent again later (router/resend-part.js) bills the same share.
+      shipping: shipping.get(entry.id) ?? 0,
       skus: lines.filter((l) => !l.parent_item_id).map((l) => l.sku),
       status: "sending",
       ...(warnings.has(entry.id) ? { warnings: warnings.get(entry.id) } : {}),
@@ -381,7 +391,13 @@ async function routeToSeveral(params, event, deps, erps) {
     const promises = await promisesFor(params, entry, lines, deps);
     const outcome = await adapterFor(entry).sendPart(
       params,
-      { erp: entry, lines, order, shared: true },
+      {
+        erp: entry,
+        lines,
+        order,
+        shared: true,
+        shipping: shipping.get(entry.id) ?? 0,
+      },
       deps,
     );
     const status = partStatusOf(outcome);

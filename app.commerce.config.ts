@@ -391,7 +391,19 @@ export default defineConfig({
               // The row's tax, so a split order's part total includes it (the part total is
               // lines + tax - discount, lib/order-sync.js partTotal).
               field("items[].base_tax_amount"),
+              // The tax Commerce adds back when a discount comes off a price that includes tax:
+              // part of the line's tax, so a part's total holds it as the grand total does.
+              field("items[].base_discount_tax_compensation_amount"),
               field("items[].parent_item_id"),
+              // What the buyer paid for shipping, from Commerce's own figures: amount, less its
+              // discount, plus its tax (lib/order-amounts.js shippingOf; AB-81). Named as the
+              // order answers them over REST (test/fixtures/commerce/order-11.json).
+              field("base_shipping_amount"),
+              field("base_shipping_discount_amount"),
+              field("base_shipping_tax_amount"),
+              // Commerce's own spelling ("amnt"): the tax it adds back when a discount comes off
+              // a shipping price that includes tax.
+              field("base_shipping_discount_tax_compensation_amnt"),
             ],
             label: "Order Saved",
             name: "observer.sales_order_save_commit_after",
@@ -588,7 +600,7 @@ export default defineConfig({
     // refuse a field taken off an event). "auto" runs the plan; the library marks it
     // experimental.
     upgradeMode: "auto",
-    version: "0.14.0",
+    version: "0.15.0",
   },
   /*
    * The one synchronous webhook (AB-19, AB-20): as the order is placed, each owning ERP is

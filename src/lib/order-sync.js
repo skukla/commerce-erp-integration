@@ -22,6 +22,7 @@
  * repeated delivery creates nothing twice.
  */
 import { COMMERCE_EVENTS, originOf } from "#lib/commerce-events";
+import { discountOf, linesTotal, shippingOf } from "#lib/order-amounts";
 import { paymentReferenceOf } from "#lib/payment-reference";
 import {
   OWNS,
@@ -53,47 +54,42 @@ export function isNewOrder(order) {
 }
 
 /**
- * What Commerce took off one order line: the row's discount from cart price rules (AB-16l).
- * The event carries `base_discount_amount` (the order subscription asks for it,
- * app.commerce.config.ts); an order read over REST carries both. Never below 0.
+ * The shipping an ERP is sent (AB-81; the ERP's contract version 25): the whole order's for an
+ * order one ERP takes, else the share the router gave this part (src/router/route-order.js).
+ * Measured live in October 2026: a part carried none, so its invoice and payment left the
+ * buyer's company short by the shipping it was charged.
+ *
+ * A whole order's total is its grand total, which store credit, a gift card or reward points
+ * bring down, so the shipping can be more than it. The ERP refuses shipping beyond the total
+ * (contract version 25), and a refused order would be dropped, so a whole order's shipping is
+ * never sent above its grand total.
  */
-function discountOf(item) {
-  return Math.max(
-    0,
-    Number(item.base_discount_amount ?? item.discount_amount ?? 0) || 0,
-  );
-}
-
-/**
- * What one ERP's part of a split order comes to: its own lines' quantity times price, plus
- * their tax, less their discounts. Shipping is the order's, not a part's, so no part carries it (no ERP
- * owns shipping; Commerce puts it on its first invoice). Live on Tailspin 2026-10-02 each
- * part was sent with the whole order's grand total and the ERP invoiced it.
- */
-function partTotal(lines) {
-  // Quantity times price, as the lines the ERP receives: the order event's items carry no
-  // base_row_total (live 2026-10-02: a total read from it came out 0).
-  const sum = lines.reduce(
-    (total, item) =>
-      total +
-      Number(item.qty_ordered ?? item.qty ?? 1) *
-        Number(item.base_price ?? item.price ?? 0) +
-      Number(item.base_tax_amount ?? 0) -
-      discountOf(item),
-    0,
-  );
-  return Math.round(sum * 100) / 100;
+function shippingFor(order, shared, share) {
+  if (!shared) {
+    // The same figure erpOrderFrom sends as the total.
+    const total = Number(order.base_grand_total ?? 0);
+    const shipping = shippingOf(order);
+    return Number.isFinite(total)
+      ? Math.max(0, Math.min(shipping, total))
+      : shipping;
+  }
+  return Math.max(0, Number(share) || 0);
 }
 
 /**
  * The ERP's order request for a Commerce order. The website's settings
  * name the sales organization the order belongs to (business structure). For one ERP's part
- * of a split order (`shared`), the total is the part's own (partTotal), not the order's.
+ * of a split order (`shared`), the total is the part's own lines plus its share of the
+ * shipping (`shipping`), not the order's.
+ * @param {object} order the Commerce order (for a part, with only the part's lines)
+ * @param {object} [settings] the website's settings
+ * @param {{ shared?: boolean, shipping?: number }} [options] `shipping`: a part's share
  */
-export function erpOrderFrom(order, settings = {}, { shared } = {}) {
+export function erpOrderFrom(order, settings = {}, { shared, shipping } = {}) {
   const rawItems = order.items ?? [];
   const items = Array.isArray(rawItems) ? rawItems : Object.values(rawItems);
   const parents = items.filter((item) => !item.parent_item_id && item.sku);
+  const charge = shippingFor(order, shared, shipping);
   return {
     currency: order.base_currency_code || "USD",
     // The ERP keeps Commerce's numbers as the customer's references (its contract version 16):
@@ -115,7 +111,12 @@ export function erpOrderFrom(order, settings = {}, { shared } = {}) {
     origin: originOf(COMMERCE_EVENTS.orderSaved, undefined, order.increment_id),
     purchaseOrderByCustomer: String(order.increment_id),
     ...salesOrgOf(settings),
-    total: shared ? partTotal(parents) : Number(order.base_grand_total ?? 0),
+    // The ERP shows it as its own Shipping figure on the order and invoice, so a payment of
+    // the invoice carries it back (contract version 25).
+    shipping: charge,
+    total: shared
+      ? Math.round((linesTotal(parents) + charge) * 100) / 100
+      : Number(order.base_grand_total ?? 0),
   };
 }
 
@@ -123,7 +124,7 @@ export function erpOrderFrom(order, settings = {}, { shared } = {}) {
  * The payment reference this ERP's order carries when Commerce captured the money at checkout
  * (AB-26s; the ERP's contract version 18), read from the order as Commerce answers it over
  * REST (`found.payment`; the event carries none). A part of a split order carries its own
- * share, its part's total, so each ERP's invoice closes; shipping is in no part.
+ * share, its part's total with its share of the shipping, so each ERP's invoice closes.
  */
 function paymentFor(request, found, shared) {
   const payment = paymentReferenceOf(
@@ -307,10 +308,11 @@ async function partTaken(params, found, label, erpName, number, deps) {
  * @param {object} params action params (ERP and Commerce credentials)
  * @param {object} order the event's `data.value`
  * @param {object} deps `{ erp, findOrder, setExtOrderId, addNote, settingsFor, ownsSku?, recordProgress?, logger }`
- * @param {{ shared?: boolean, erpId?: string }} [options] `erpId`: the ERP this part goes to,
+ * @param {{ shared?: boolean, erpId?: string, shipping?: number }} [options] `erpId`: the ERP this part goes to,
  *   whose customer the buyer is (several ERPs). `shared`: this is one ERP's part of an order several
  *   ERPs share (src/router/route-order.js). The router already chose its lines, and the
- *   order's one ERP number field is not this part's to read or write.
+ *   order's one ERP number field is not this part's to read or write. `shipping`: that part's
+ *   share of the order's shipping (AB-81); a whole order sends all of its own.
  * @returns {Promise<{ outcome: "sent"|"skipped"|"held"|"dropped"|"failed", statusCode: number, message: string, erpNumber?: string }>}
  */
 export async function sendOrderToErp(params, order, deps, options = {}) {
@@ -345,7 +347,10 @@ export async function sendOrderToErp(params, order, deps, options = {}) {
     .catch((error) =>
       deps.logger?.warn(`${label}: note not added: ${error.message}`),
     );
-  const request = erpOrderFrom(order, settings, { shared });
+  const request = erpOrderFrom(order, settings, {
+    shared,
+    shipping: options.shipping,
+  });
   let res;
   try {
     res = await deps.erp.createOrder(
