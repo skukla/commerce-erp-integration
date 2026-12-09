@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 
-import { shippingOf, shippingShares } from "#lib/order-amounts";
+import { linesTotal, shippingOf, shippingShares } from "#lib/order-amounts";
 
 /** A real order as Commerce answers GET orders/11 (captured; see the file's _captured): its body. */
 const order11 = JSON.parse(
@@ -162,5 +162,29 @@ describe("Given an order split between ERPs", () => {
         ),
       ),
     ).toEqual({ a: 0, b: 0 });
+  });
+});
+
+/*
+ * Prices including tax, a discount taken off them: Commerce adds back a tax compensation on the
+ * line (items[].base_discount_tax_compensation_amount, as GET orders/{id} answers it), which the
+ * grand total holds. A part's total, lines plus its shipping share, must hold it too, or the
+ * parts of a split order add up to less than the buyer paid.
+ */
+describe("Given an order line discounted on a price that includes tax", () => {
+  test("Then the line's tax compensation is part of what the lines come to", () => {
+    const lines = [
+      {
+        base_discount_amount: 10,
+        base_discount_tax_compensation_amount: 0.83,
+        base_price: 50,
+        base_tax_amount: 7.17,
+        item_id: 1,
+        qty_ordered: 2,
+        sku: "A1",
+      },
+    ];
+    // 100 − 10 + 7.17 + 0.83
+    expect(linesTotal(lines)).toBe(98);
   });
 });

@@ -38,6 +38,7 @@
       "items[].base_price",
       "items[].base_discount_amount",
       "items[].base_tax_amount",
+      "items[].base_discount_tax_compensation_amount",
       "items[].parent_item_id",
       "base_shipping_amount",
       "base_shipping_discount_amount",
@@ -89,6 +90,6 @@
     "be-observer.company_status_update": ["provider erp"],
     "be-observer.company_contract_update": ["provider erp"]
   },
-  "fingerprint": "8e6a0987d5b0bc9cf1330188c6244b37b0cd465ad5e8905a403c378ca3539398",
+  "fingerprint": "0942b0fd0f18ed64f9243e63d51578cb6d8c1c7dbdc15a8cf720510f2ecc87db",
   "version": "0.15.0"
 }

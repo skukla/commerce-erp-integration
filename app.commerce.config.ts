@@ -391,6 +391,9 @@ export default defineConfig({
               // The row's tax, so a split order's part total includes it (the part total is
               // lines + tax - discount, lib/order-sync.js partTotal).
               field("items[].base_tax_amount"),
+              // The tax Commerce adds back when a discount comes off a price that includes tax:
+              // part of the line's tax, so a part's total holds it as the grand total does.
+              field("items[].base_discount_tax_compensation_amount"),
               field("items[].parent_item_id"),
               // What the buyer paid for shipping, from Commerce's own figures: amount, less its
               // discount, plus its tax (lib/order-amounts.js shippingOf; AB-81). Named as the

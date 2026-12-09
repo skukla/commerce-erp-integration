@@ -50,14 +50,26 @@ function lineValue(item) {
 }
 
 /**
+ * One line's tax: its tax amount, plus the tax compensation Commerce adds back when a discount
+ * comes off a price that includes tax (base_discount_tax_compensation_amount, as the order
+ * answers it over REST and as the order event carries it from app version 0.15.0). The grand
+ * total holds both, so a part's total must too.
+ */
+function lineTax(item) {
+  return (
+    Number(item.base_tax_amount ?? 0) +
+    Number(item.base_discount_tax_compensation_amount ?? 0)
+  );
+}
+
+/**
  * What some lines come to: each line's quantity × price, plus its tax, less its discount.
  * @param {object[]} lines order lines (child lines are left out)
  * @returns {number}
  */
 export function linesTotal(lines) {
   const sum = parentsOf(lines).reduce(
-    (total, item) =>
-      total + lineValue(item) + Number(item.base_tax_amount ?? 0),
+    (total, item) => total + lineValue(item) + lineTax(item),
     0,
   );
   return cents(sum);

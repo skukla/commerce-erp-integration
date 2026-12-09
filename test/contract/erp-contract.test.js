@@ -102,6 +102,11 @@ describe("Given the ERP contract", () => {
     expect(orderSaved.fields.map((f) => f.name)).toContain(
       "items[].base_tax_amount",
     );
+    // The tax Commerce adds back on a line discounted off a tax-inclusive price: part of the
+    // line's tax, so a part's total holds it.
+    expect(orderSaved.fields.map((f) => f.name)).toContain(
+      "items[].base_discount_tax_compensation_amount",
+    );
     // AB-81: the shipping the ERP is sent comes from Commerce's own shipping figures.
     expect(orderSaved.fields.map((f) => f.name)).toEqual(
       expect.arrayContaining([

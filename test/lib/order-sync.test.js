@@ -455,6 +455,23 @@ describe("Given one ERP's part of a split order", () => {
     expect(erpOrderFrom(taxed, {}, { shared: true }).total).toBe(286.85);
   });
 
+  // Prices including tax: the discount comes off a tax-inclusive price and Commerce adds back a
+  // tax compensation, which the grand total holds; the part's total holds it too.
+  test("Then its total holds the tax compensation of a line discounted off a tax-inclusive price", () => {
+    const compensated = {
+      ...ORDER,
+      items: [
+        {
+          ...ORDER.items[0],
+          base_discount_amount: 10,
+          base_discount_tax_compensation_amount: 0.83,
+          base_tax_amount: 21.16,
+        },
+      ],
+    };
+    expect(erpOrderFrom(compensated, {}, { shared: true }).total).toBe(286.85);
+  });
+
   test("Then an order one ERP takes whole keeps the order's grand total", () => {
     expect(erpOrderFrom(ORDER).total).toBe(332.28);
   });
