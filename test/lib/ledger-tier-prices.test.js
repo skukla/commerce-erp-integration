@@ -129,6 +129,7 @@ describe("Given the ERP writing a tier price into a company's shared catalog", (
       }),
     );
     expect(result).toEqual({
+      editedSince: [],
       failed: [{ error: "locked", field: "tierPrice", id: "accessmesh" }],
       reverted: 1,
     });
@@ -165,7 +166,7 @@ describe("Given a ledger holding the prices of many products", () => {
       running -= 1;
     });
     const result = await revertLedger({ tierPrice });
-    expect(result).toEqual({ failed: [], reverted: 20 });
+    expect(result).toEqual({ editedSince: [], failed: [], reverted: 20 });
     expect(most).toBeGreaterThan(1);
     expect(most).toBeLessThanOrEqual(6);
     expect(await readLedger()).toEqual([]);

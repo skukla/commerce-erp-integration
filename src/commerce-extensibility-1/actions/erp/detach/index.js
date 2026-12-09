@@ -8,6 +8,7 @@ import AioLogger from "@adobe/aio-lib-core-logging";
 
 import { readRun, runProblem, trackRun } from "#lib/action-runs";
 import * as commerce from "#lib/commerce";
+import { productsNow, quantitiesNow } from "#lib/commerce-before";
 import * as tierPrices from "#lib/commerce-tier-prices";
 import * as balance from "#lib/company-balance";
 import { detach } from "#lib/detach";
@@ -55,6 +56,12 @@ const closedSummary = (closed) =>
     ? `, cancelled ${closed.cancelled} order(s), refunded ${closed.refunded}, left open ${closed.commented}, closed ${closed.returnsClosed} return(s), ${closed.failed.length} failed`
     : "";
 
+/** How many values put back had been edited in the Admin since the ERP wrote them, if any. */
+const editedSummary = (editedSince) =>
+  editedSince?.length > 0
+    ? ` (${editedSince.length} edited in Commerce since the ERP wrote them)`
+    : "";
+
 /** Why the run a caller named cannot be one, or null when it can (or none was named). */
 const namedRunProblem = (params) =>
   params.run === undefined ? null : runProblem(params.run);
@@ -95,6 +102,13 @@ async function undo(params, logger) {
       activity: { clearHistory, clearScheduledRuns, recordReset },
       balance,
       commerce,
+      // What Commerce holds now, so the answer names each value edited since the ERP wrote it.
+      current: {
+        getCompany: commerce.getCompany,
+        getCompanyCredit: commerce.getCompanyCredit,
+        productsNow,
+        quantitiesNow,
+      },
       erp,
       erps,
       ledger,
@@ -106,7 +120,7 @@ async function undo(params, logger) {
     ? work()
     : trackRun("detach", String(params.run), work));
   logger.info(
-    `detach${result.erp ? ` of ${result.erp}` : ""}: reverted ${result.reverted.reverted} Commerce change(s), cleared ${result.orders.cleared} order number(s)${closedSummary(result.closed)}`,
+    `detach${result.erp ? ` of ${result.erp}` : ""}: reverted ${result.reverted.reverted} Commerce change(s)${editedSummary(result.reverted.editedSince)}, cleared ${result.orders.cleared} order number(s)${closedSummary(result.closed)}`,
   );
   return ok({ body: result });
 }
@@ -120,6 +134,10 @@ async function undo(params, logger) {
  * (AB-16c); an ERP not in the list is refused. With `closeOrders` (body true or query "true"),
  * every order the ERPs hold is also closed off in Commerce and the answer carries `closed`
  * (AB-16n, lib/close-orders.js); asked together with `erp` it is refused.
+ *
+ * Everything the ERP wrote is put back, even a value edited in the Admin since; the answer's
+ * `reverted.editedSince` names each such value as `{ kind, id, field, source?, wrote, found }`
+ * (AB-83, lib/ledger-current.js), so the SC can see what the reset took away.
  *
  * With `run` (query or body: an id the caller chooses, 8 to 64 letters, digits, hyphens and
  * underscores; anything else is refused), the detach can be asked about afterwards

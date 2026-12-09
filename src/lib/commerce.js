@@ -358,7 +358,7 @@ function attributesOf(product) {
  * The SKUs one `in` filter can carry, in lists of at most a page: the filter's value is
  * comma-separated, so a SKU holding a comma is left out (its caller reads it on its own).
  */
-function skuLists(skus) {
+export function skuLists(skus) {
   const listable = [...new Set(skus.map(String))].filter(
     (sku) => !sku.includes(","),
   );
@@ -369,7 +369,7 @@ function skuLists(skus) {
   return lists;
 }
 
-const skuIn = (list) => ({
+export const skuIn = (list) => ({
   "searchCriteria[filter_groups][0][filters][0][condition_type]": "in",
   "searchCriteria[filter_groups][0][filters][0][field]": "sku",
   "searchCriteria[filter_groups][0][filters][0][value]": list.join(","),

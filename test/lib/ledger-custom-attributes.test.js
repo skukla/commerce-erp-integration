@@ -39,7 +39,11 @@ describe("Given per-ERP credit attributes written to a company", () => {
       field: "customAttributes",
     });
     const writers = { customAttributes: vi.fn(async () => true) };
-    expect(await revertLedger(writers)).toEqual({ failed: [], reverted: 1 });
+    expect(await revertLedger(writers)).toEqual({
+      editedSince: [],
+      failed: [],
+      reverted: 1,
+    });
     expect(writers.customAttributes).toHaveBeenCalledWith("7", before);
     expect(await readLedger()).toEqual([]);
   });
@@ -49,7 +53,7 @@ describe("Given per-ERP credit attributes written to a company", () => {
     const ledger = {
       revertLedger: vi.fn(async (writers) => {
         await writers.customAttributes("7", []);
-        return { failed: [], reverted: 1 };
+        return { editedSince: [], failed: [], reverted: 1 };
       }),
     };
     const erp = {
