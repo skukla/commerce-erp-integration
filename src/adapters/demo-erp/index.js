@@ -37,6 +37,7 @@ export function sendPart(params, part, deps) {
     {
       erpId: part.erp.id,
       shared: true,
+      shipping: part.shipping,
     },
   );
 }

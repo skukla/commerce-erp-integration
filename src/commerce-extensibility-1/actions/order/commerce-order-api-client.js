@@ -165,17 +165,20 @@ async function unholdOrder(params, orderId) {
 }
 
 /**
- * A credit memo of some of an order's lines, offline (returns-design.md §3.1 step 7): shipping
- * 0, no adjustment, nothing returned to stock (the ERP owns stock). Measured on the live store
- * 2026-10-02: on a Payment on Account order it credits only these lines, refunds the company
- * credit, and answers the new credit memo's id as a JSON string.
+ * A credit memo of some of an order's lines, offline (returns-design.md §3.1 step 7): the
+ * shipping the ERP credited (0 unless it credited its share, AB-81), no adjustment, nothing
+ * returned to stock (the ERP owns stock). Measured on the live store 2026-10-02 with shipping
+ * 0: on a Payment on Account order it credits only these lines, refunds the company credit,
+ * and answers the new credit memo's id as a JSON string. A shipping amount above 0 has not
+ * been measured live yet.
  * @param {object} params - Environment params from the IO Runtime request
  * @param {number} orderId - order id
  * @param {Array<{order_item_id: number, qty: number}>} items - the lines and quantities
  * @param {string} comment - the credit memo's own comment, for staff
+ * @param {number} [shipping] - the shipping to refund with them
  * @returns {Promise<string>} the credit memo id
  */
-async function refundOrderItems(params, orderId, items, comment) {
+async function refundOrderItems(params, orderId, items, comment, shipping = 0) {
   const client = await getCommerceClient(
     resolveImsAuthParams(params),
     COMMERCE_FETCH_OPTIONS,
@@ -188,7 +191,7 @@ async function refundOrderItems(params, orderId, items, comment) {
           adjustment_negative: 0,
           adjustment_positive: 0,
           extension_attributes: { return_to_stock_items: [] },
-          shipping_amount: 0,
+          shipping_amount: shipping,
         },
         comment: { comment, is_visible_on_front: 0 },
         items,

@@ -6,8 +6,11 @@
  * - every line must be the ERP's (its part of the order); a credit memo naming another ERP's
  *   line, or a line the order lacks, is refused whole, so money is never credited for a line
  *   the ERP did not sell;
- * - offline, shipping 0, nothing returned to stock (commerce-order-api-client.js
- *   refundOrderItems): the ERP owns stock;
+ * - offline, nothing returned to stock (commerce-order-api-client.js refundOrderItems): the
+ *   ERP owns stock;
+ * - the shipping the ERP credited is refunded with it (AB-81: a whole credit gives back that
+ *   ERP's share; a return's memo credits none), as Commerce's before-tax figure and never
+ *   more than Commerce has invoiced and not yet refunded (shippingToRefund);
  * - made under the order's lock (lib/order-parts.js lockOrder), the one partial invoices take,
  *   so two writes to one order's money never run at once; a lock that stays taken answers busy
  *   and the event is delivered again;
@@ -19,6 +22,7 @@
  * ERP has credited.
  */
 import { loadErps } from "#lib/erps";
+import { shippingOf } from "#lib/order-amounts";
 import { lockOrder, unlockOrder } from "#lib/order-parts";
 import {
   readOrderCredits,
@@ -107,6 +111,49 @@ async function creditReturn(params, data, credit, deps) {
   });
 }
 
+const toCents = (value) => Math.round(value * 100) / 100;
+
+/**
+ * The shipping this credit memo gives back (AB-81), in Commerce's own terms.
+ *
+ * The ERP credited its share of what the buyer paid for shipping (its tax included, its
+ * discount taken off; a return's memo credits none). Commerce's credit memo takes shipping
+ * BEFORE tax and discount and works those out itself (lib/reset-rule.js refundOf refunds the
+ * same field from base_shipping_invoiced), so the ERP's fraction of the order's shipping is
+ * applied to Commerce's own before-tax figure. It is never more than Commerce has invoiced
+ * and not yet refunded, since Commerce refuses a credit memo that asks for more. An order
+ * read without shipping figures is sent the ERP's amount as it is.
+ * @param {object} order the Commerce order, read under the order's lock
+ * @param {object} data the ERP's credit memo event value
+ * @returns {number}
+ */
+function shippingToRefund(order, data) {
+  const credited = Math.max(0, Number(data.shipping) || 0);
+  const base = order?.base_shipping_amount;
+  if (credited === 0 || base === undefined || base === null) {
+    return credited;
+  }
+  const paid = shippingOf(order);
+  const scaled =
+    paid > 0 ? toCents((Number(base) * Math.min(credited, paid)) / paid) : 0;
+  const invoiced = Number(order.base_shipping_invoiced ?? base);
+  const refunded = Number(order.base_shipping_refunded ?? 0);
+  return Math.min(scaled, Math.max(0, toCents(invoiced - refunded)));
+}
+
+/**
+ * The shipping to refund, from the order as it is now: read again under the lock, so two
+ * ERPs crediting at once cannot both count shipping the other just refunded. A memo that
+ * credits no shipping reads nothing.
+ */
+async function shippingUnderLock(params, orderId, data, deps) {
+  if (!(Number(data.shipping) > 0)) {
+    return 0;
+  }
+  const current = await (deps.getOrder ?? getOrder)(params, orderId);
+  return shippingToRefund(current, data);
+}
+
 /** Under the order's lock: credit once, note it, and write to the return. */
 async function creditUnderLock(params, orderId, data, credit, deps) {
   const incrementId = String(data.incrementId);
@@ -115,16 +162,19 @@ async function creditUnderLock(params, orderId, data, credit, deps) {
   const fresh = !credits.applied[key];
   const words = `Credited in ${credit.erp.name} (credit memo ${data.creditMemoNumber})`;
   if (fresh) {
+    const shipping = await shippingUnderLock(params, orderId, data, deps);
     const id = await (deps.refundOrderItems ?? refundOrderItems)(
       params,
       orderId,
       credit.items,
       words,
+      shipping,
     );
     credits.applied[key] = {
       at: new Date().toISOString(),
       commerceCreditMemoId: String(id),
       items: credit.items,
+      ...(shipping > 0 ? { shipping } : {}),
       ...(data.returnNumber ? { returnNumber: data.returnNumber } : {}),
     };
     await writeOrderCredits(incrementId, credits);

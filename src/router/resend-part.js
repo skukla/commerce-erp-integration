@@ -13,6 +13,7 @@
  */
 import { isBlocked } from "#lib/erp-blocks";
 import { adapterFor, erpById } from "#lib/erps";
+import { linesValue, shippingOf, shippingShares } from "#lib/order-amounts";
 import {
   FINAL_OUTCOMES,
   partStatusOf,
@@ -81,6 +82,25 @@ function partLines(order, part) {
 }
 
 /**
+ * A shared part's share of the shipping (AB-81): the one it was given when the order was split,
+ * else (a part recorded before shares were kept) worked out the same way from the record's
+ * parts, so Re-send bills what the Retry and a redelivered event would.
+ */
+function shippingShareOf(order, record, erpId) {
+  const kept = record.parts[erpId]?.shipping;
+  if (kept !== undefined) {
+    return kept;
+  }
+  const values = new Map(
+    Object.entries(record.parts).map(([id, p]) => [
+      id,
+      linesValue(partLines(order, p)),
+    ]),
+  );
+  return shippingShares(shippingOf(order), values).get(erpId) ?? 0;
+}
+
+/**
  * @param {object} params action params
  * @param {{ incrementId: string, erpId: string }} ask the order and the part's ERP
  * @param {object} deps the order send's collaborators (lib/order-deps.js), with `getOrder`,
@@ -122,7 +142,9 @@ export async function resendPart(params, { incrementId, erpId }, deps) {
       lines: partLines(order, part),
       // An order sent again is new to the send (lib/order-sync.js), as the Retry sends it.
       order: { ...order, _isNew: true },
-      ...(shared ? { shared } : {}),
+      ...(shared
+        ? { shared, shipping: shippingShareOf(order, record, erpId) }
+        : {}),
     },
     deps,
   );

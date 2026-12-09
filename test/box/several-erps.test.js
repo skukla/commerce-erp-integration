@@ -153,6 +153,44 @@ beforeEach(async () => {
   box.creates.b.length = 0;
 });
 
+// AB-81: measured live, each ERP's part carried only its lines, so paying both invoices gave
+// the buyer's company back the order less its shipping. The shipping now goes with the lines.
+describe("Pair in a box: an order split between two ERPs, with shipping", () => {
+  test("Each ERP bills its share of the shipping, by the value of its lines, and the two orders add up to what the buyer was charged", async () => {
+    // Lines 120.00 (ERP A) and 20.00 (ERP B), and 5.00 shipping.
+    box.commerce.db.orders.get(ORDER_ID).base_grand_total = 145;
+
+    await place();
+
+    const [a] = await erpOrdersFor(box.erpA);
+    const [b] = await erpOrdersFor(box.erpB);
+    expect([a.shipping, a.total]).toEqual([4.29, 124.29]);
+    expect([b.shipping, b.total]).toEqual([0.71, 20.71]);
+    expect(Math.round((a.total + b.total) * 100)).toBe(14_500);
+
+    // Each ERP invoices its part: what is open on the two invoices, which a payment in full
+    // gives back to the company, is the whole order.
+    const open = [];
+    for (const [erpBox, order] of [
+      [box.erpA, a],
+      [box.erpB, b],
+    ]) {
+      const path = `/${order.number}`;
+      // biome-ignore lint/performance/noAwaitInLoops: two ERPs, each order moved in order
+      await erpBox.call("orders", { method: "POST", path: `${path}/confirm` });
+      await erpBox.call("orders", {
+        body: { status: "shipped" },
+        method: "POST",
+        path: `${path}/status`,
+      });
+      await erpBox.call("orders", { method: "POST", path: `${path}/invoice` });
+      const { invoice } = (await erpBox.call("orders", { path })).data;
+      open.push(invoice.openAmount);
+    }
+    expect(open).toEqual([124.29, 20.71]);
+  });
+});
+
 describe("Pair in a box: an order split between two ERPs, one of them away", () => {
   test("ERP B unreachable: ERP A's part is sent, B's waits and the order is Partially Held; Re-send sends B's part once B is back, and nothing reaches ERP A twice", async () => {
     box.b.mode = "down";

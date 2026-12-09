@@ -193,23 +193,33 @@ export function createFakeReturns({
       raiseOrderSave(o);
       return String(id);
     },
-    refundOrderItems: async (_p, orderId, items, comment) => {
+    refundOrderItems: async (_p, orderId, items, comment, shipping = 0) => {
       const o = order(orderId);
       const id = nextId();
+      // Shipping refunded (AB-81) is noted only when there is some, as Commerce's credit memo
+      // shows a shipping row only then.
+      const refundedShipping =
+        shipping > 0 ? { shipping_amount: shipping } : {};
       db().creditMemos.push({
         comment,
         entity_id: id,
         items: clone(items),
         order_id: o.entity_id,
+        ...refundedShipping,
       });
       for (const i of items) {
         const line = o.items.find((x) => x.item_id === i.order_item_id);
         line.qty_refunded = Number(line.qty_refunded ?? 0) + i.qty;
       }
+      if (shipping > 0) {
+        o.base_shipping_refunded =
+          Number(o.base_shipping_refunded ?? 0) + shipping;
+      }
       record("refund", {
         comment,
         items: clone(items),
         orderId: String(orderId),
+        ...(shipping > 0 ? { shipping } : {}),
       });
       return String(id);
     },

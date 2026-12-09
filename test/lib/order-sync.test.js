@@ -69,6 +69,8 @@ describe("Given the order save event", () => {
         origin: { document: "order 3000000004", system: "Adobe Commerce" },
         purchaseOrderByCustomer: "3000000004",
         salesOrg: "1000",
+        // Its grand total is its lines: no shipping (AB-81).
+        shipping: 0,
         total: 40,
       },
       20_000,
@@ -455,6 +457,19 @@ describe("Given one ERP's part of a split order", () => {
 
   test("Then an order one ERP takes whole keeps the order's grand total", () => {
     expect(erpOrderFrom(ORDER).total).toBe(332.28);
+  });
+
+  // AB-81: measured live, an order paid on account and paid in the ERP left the company short
+  // by its shipping, because the ERP's invoice carried only the lines.
+  test("Then a part bills its share of the shipping, in its total and as its own figure", () => {
+    const part = erpOrderFrom(ORDER, {}, { shared: true, shipping: 4.96 });
+    expect(part.shipping).toBe(4.96);
+    expect(part.total).toBe(279.82);
+    expect(erpOrderFrom(ORDER, {}, { shared: true }).shipping).toBe(0);
+  });
+
+  test("Then an order one ERP takes whole bills all of the order's shipping: its grand total less its lines", () => {
+    expect(erpOrderFrom(ORDER).shipping).toBe(57.42);
   });
 });
 

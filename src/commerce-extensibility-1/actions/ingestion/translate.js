@@ -143,6 +143,9 @@ const ORDER_TYPES = {
               items: orderItems(d.Items),
               notifyCustomer: false,
               returnNumber: d.CustomerReturn ?? null,
+              // The shipping the ERP credited (its contract version 25, AB-81): its share,
+              // given back on a whole credit; 0 on a return's credit memo.
+              shipping: Number(d.ShippingAmount) || 0,
               total: d.TotalGrossAmount,
             },
           },

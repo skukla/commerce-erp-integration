@@ -146,6 +146,7 @@ describe("Given one of two ERPs credits its line", () => {
       ORDER_ID,
       [{ order_item_id: 38, qty: 2 }],
       "Credited in Wingtip ERP (credit memo 9500000001)",
+      0,
     );
     expect(deps.addComment).toHaveBeenCalledExactlyOnceWith({}, ORDER_ID, {
       statusHistory: {
@@ -160,6 +161,54 @@ describe("Given one of two ERPs credits its line", () => {
       commerceCreditMemoId: "1",
       items: [{ order_item_id: 38, qty: 2 }],
     });
+  });
+
+  // AB-81: a whole credit gives back that ERP's share of the shipping. The ERP's share includes
+  // the shipping tax; Commerce's credit memo takes shipping before tax and adds the tax itself.
+  /** Lines 20.00 (Wingtip's sign) and 100.00 (Tailspin's cabinet); shipping 5.00 + 0.40 tax. */
+  const shippedOrder = (over = {}) => ({
+    ...structuredClone(ORDER_DOC),
+    base_grand_total: 125.4,
+    base_shipping_amount: 5,
+    base_shipping_invoiced: 5,
+    base_shipping_refunded: 0,
+    items: [
+      { ...ORDER_DOC.items[0], base_price: 10 },
+      ORDER_DOC.items[1],
+      { ...ORDER_DOC.items[2], base_price: 100 },
+    ],
+    ...over,
+  });
+
+  test("Then the ERP's share of the shipping is refunded as Commerce's before-tax figure, read under the lock", async () => {
+    const deps = collaborators({ getOrder: vi.fn(async () => shippedOrder()) });
+
+    // Wingtip's share of the 5.40 paid: 0.90. Before tax: 5.00 × 0.90 / 5.40 = 0.83.
+    await creditMemoFromErp({}, ORDER_ID, creditMemo({ shipping: 0.9 }), deps);
+
+    expect(deps.refundOrderItems.mock.calls[0][4]).toBe(0.83);
+    expect(deps.getOrder).toHaveBeenCalledTimes(2);
+    expect(
+      (await readOrderCredits(ORDER)).applied["wingtip/9500000001"],
+    ).toMatchObject({ shipping: 0.83 });
+  });
+
+  test("Then it is never more than Commerce has invoiced and not yet refunded, and a memo with no shipping refunds none", async () => {
+    const deps = collaborators({
+      getOrder: vi.fn(async () =>
+        shippedOrder({ base_shipping_refunded: 4.5 }),
+      ),
+    });
+
+    await creditMemoFromErp({}, ORDER_ID, creditMemo({ shipping: 5.4 }), deps);
+    await creditMemoFromErp(
+      {},
+      ORDER_ID,
+      creditMemo({ creditMemoNumber: "9500000002" }),
+      deps,
+    );
+
+    expect(deps.refundOrderItems.mock.calls.map((c) => c[4])).toEqual([0.5, 0]);
   });
 
   test("Then a line named by its configurable child is credited on its parent, which Commerce applies to both", async () => {
@@ -292,6 +341,7 @@ describe("Given one ERP, and no parts record", () => {
         { order_item_id: 40, qty: 1 },
       ],
       "Credited in Tailspin ERP (credit memo 9500000001)",
+      0,
     );
     expect(
       (await readOrderCredits(ORDER)).applied["tailspin/9500000001"],

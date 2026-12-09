@@ -283,13 +283,14 @@ describe("Given an ERP event in the ERP's own words", () => {
           items: [{ orderItemId: 1, qty: 2, sku: "A1" }],
           notifyCustomer: false,
           returnNumber: "6000000001",
+          shipping: 0,
           total: 27,
         },
       },
     ]);
   });
 
-  test("When a credit memo credits a whole invoice, Then it names no return", async () => {
+  test("When a credit memo credits a whole invoice, Then it names no return, and carries the shipping it gave back (AB-81)", async () => {
     const { events } = await translate("BillingDocument.Created", {
       ...BILLING,
       BillingDocument: "9500000002",
@@ -298,10 +299,12 @@ describe("Given an ERP event in the ERP's own words", () => {
       CustomerReturnReference: null,
       Items: ITEMS,
       ReferenceBillingDocument: "9000000001",
+      ShippingAmount: 4.96,
     });
     expect(events[0].payload).toMatchObject({
       commerceReturnId: null,
       returnNumber: null,
+      shipping: 4.96,
     });
   });
 

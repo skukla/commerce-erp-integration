@@ -1,0 +1,109 @@
+/*
+ * AB-81 (owner 2026-10-22): an order's shipping goes to the ERPs with its lines, so each ERP's
+ * invoice carries its share and the payments add up to what the buyer was charged.
+ */
+import { shippingOf, shippingShares } from "#lib/order-amounts";
+
+describe("Given an order's shipping", () => {
+  test("Then it is what the order charged beyond its lines: the grand total less each line's quantity × price, tax and discount", () => {
+    const order = {
+      base_grand_total: 26.21,
+      items: [
+        {
+          base_price: 20,
+          base_tax_amount: 1.21,
+          item_id: 1,
+          qty_ordered: 1,
+          sku: "SIGN",
+        },
+      ],
+    };
+    expect(shippingOf(order)).toBe(5);
+  });
+
+  test("Then a discounted line and a child line are read the way the ERP's lines are", () => {
+    const order = {
+      base_grand_total: 61.5,
+      items: [
+        {
+          base_discount_amount: 10,
+          base_price: 20,
+          base_tax_amount: 4,
+          item_id: 1,
+          qty_ordered: 3,
+          sku: "A1",
+        },
+        { item_id: 2, parent_item_id: 1, sku: "A1" },
+        { base_price: 5, item_id: 3, qty_ordered: 1, sku: "B2" },
+      ],
+    };
+    // 60 + 4 - 10 + 5 = 59 of lines; 2.50 shipping.
+    expect(shippingOf(order)).toBe(2.5);
+  });
+
+  test("Then an order with no shipping, or a grand total short of its lines, has none", () => {
+    const lines = [{ base_price: 10, item_id: 1, qty_ordered: 1, sku: "A" }];
+    expect(shippingOf({ base_grand_total: 10, items: lines })).toBe(0);
+    expect(shippingOf({ base_grand_total: 9, items: lines })).toBe(0);
+    expect(shippingOf({ items: lines })).toBe(0);
+  });
+});
+
+describe("Given an order split between ERPs", () => {
+  test("Then shipping is split by the value of each part after discounts, not by item count", () => {
+    const shares = shippingShares(
+      5,
+      new Map([
+        ["a", 500],
+        ["b", 5],
+      ]),
+    );
+    // 5.00 × 500/505 = 4.950…, 5.00 × 5/505 = 0.049…: 4.95 and 0.04, the cent left to the larger.
+    expect(Object.fromEntries(shares)).toEqual({ a: 4.96, b: 0.04 });
+  });
+
+  test("Then the shares always add up to the shipping exactly, the cents that do not divide going to the larger part", () => {
+    const shares = shippingShares(
+      10,
+      new Map([
+        ["a", 1],
+        ["b", 1],
+        ["c", 1],
+      ]),
+    );
+    expect(Object.fromEntries(shares)).toEqual({ a: 3.34, b: 3.33, c: 3.33 });
+    const total = [...shares.values()].reduce((s, v) => s + v, 0);
+    expect(Math.round(total * 100)).toBe(1000);
+  });
+
+  test("Then one ERP gets all of it, and parts worth nothing share it with the first", () => {
+    expect(
+      Object.fromEntries(shippingShares(7.5, new Map([["a", 40]]))),
+    ).toEqual({ a: 7.5 });
+    expect(
+      Object.fromEntries(
+        shippingShares(
+          6,
+          new Map([
+            ["a", 0],
+            ["b", 0],
+          ]),
+        ),
+      ),
+    ).toEqual({ a: 6, b: 0 });
+  });
+
+  test("Then no shipping is no share for anyone", () => {
+    expect(
+      Object.fromEntries(
+        shippingShares(
+          0,
+          new Map([
+            ["a", 10],
+            ["b", 20],
+          ]),
+        ),
+      ),
+    ).toEqual({ a: 0, b: 0 });
+  });
+});

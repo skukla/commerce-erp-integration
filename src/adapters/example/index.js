@@ -7,7 +7,9 @@
  *   1. Copy this folder to src/adapters/<your-erp-kind>/.
  *   2. sendPart: turn the part's lines into your ERP's sales-order request, send it, and
  *      answer the outcome. Keep it idempotent on the Commerce order and part, because the
- *      router may send the same part again after a failure.
+ *      router may send the same part again after a failure. A shared part carries its share
+ *      of the order's shipping (`part.shipping`): bill it as a freight line, so the ERPs'
+ *      payments add up to what the buyer was charged.
  *   3. readOutcome: turn your ERP's messages (accepted, held, shipped, invoiced, cancelled)
  *      into a part outcome, so the router can write the combined order status.
  *   4. Register the kind in src/lib/erps.js (ADAPTERS) and add the ERP to the list.

@@ -151,6 +151,24 @@ describe("Pair in a box: an ERP payment, ERP → Commerce", () => {
     expect(await ledger.readLedger()).toEqual([]);
   });
 
+  // AB-81: measured live, paying an on-account order in the ERP gave the company back only its
+  // lines, so its credit ended short by the shipping. The ERP's invoice now bills the shipping.
+  test("Paying an on-account order's invoice in full gives the company back the whole order, its shipping included", async () => {
+    box.commerce.db.orders.get(ORDER_ID).base_grand_total = 145;
+    const invoiceNumber = await invoicedOrder("companycredit");
+    const invoice = (
+      await box.erp.call("invoices", { path: `/${invoiceNumber}` })
+    ).data;
+    expect([invoice.net, invoice.shipping, invoice.total]).toEqual([
+      140, 5, 145,
+    ]);
+
+    await pay(invoiceNumber, invoice.openAmount);
+
+    expect(writesOf("increaseBalance").map((w) => w.value)).toEqual([145]);
+    expect(balance()).toBe(145);
+  });
+
   test("A payment on an order paid by check changes no credit; the order is noted", async () => {
     const invoiceNumber = await invoicedOrder("checkmo");
 
