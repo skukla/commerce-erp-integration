@@ -154,7 +154,10 @@ describe("Pair in a box: an ERP payment, ERP → Commerce", () => {
   // AB-81: measured live, paying an on-account order in the ERP gave the company back only its
   // lines, so its credit ended short by the shipping. The ERP's invoice now bills the shipping.
   test("Paying an on-account order's invoice in full gives the company back the whole order, its shipping included", async () => {
-    box.commerce.db.orders.get(ORDER_ID).base_grand_total = 145;
+    Object.assign(box.commerce.db.orders.get(ORDER_ID), {
+      base_grand_total: 145,
+      base_shipping_amount: 5,
+    });
     const invoiceNumber = await invoicedOrder("companycredit");
     const invoice = (
       await box.erp.call("invoices", { path: `/${invoiceNumber}` })

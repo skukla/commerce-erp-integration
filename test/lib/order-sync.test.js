@@ -468,8 +468,33 @@ describe("Given one ERP's part of a split order", () => {
     expect(erpOrderFrom(ORDER, {}, { shared: true }).shipping).toBe(0);
   });
 
-  test("Then an order one ERP takes whole bills all of the order's shipping: its grand total less its lines", () => {
+  // An event from before app version 0.15.0 carries no shipping fields (lib/order-amounts.js).
+  test("Then an order event from before the shipping fields bills its grand total less its lines", () => {
     expect(erpOrderFrom(ORDER).shipping).toBe(57.42);
+  });
+
+  test("Then an order one ERP takes whole bills Commerce's own shipping, not what else the grand total holds", () => {
+    const order = {
+      ...ORDER,
+      base_shipping_amount: 10,
+      base_shipping_discount_amount: 0,
+      base_shipping_tax_amount: 0.8,
+    };
+    expect(erpOrderFrom(order).shipping).toBe(10.8);
+    expect(erpOrderFrom(order).total).toBe(332.28);
+  });
+
+  // Store credit or a gift card brings the grand total down; the ERP refuses shipping above the
+  // total, and a refused order would be dropped.
+  test("Then a whole order whose grand total store credit brought below its shipping is sent no more shipping than its total", () => {
+    const order = {
+      ...ORDER,
+      base_grand_total: 2,
+      base_shipping_amount: 10,
+      base_shipping_tax_amount: 0,
+    };
+    expect(erpOrderFrom(order).shipping).toBe(2);
+    expect(erpOrderFrom(order).total).toBe(2);
   });
 });
 

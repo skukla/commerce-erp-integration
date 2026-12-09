@@ -158,7 +158,10 @@ beforeEach(async () => {
 describe("Pair in a box: an order split between two ERPs, with shipping", () => {
   test("Each ERP bills its share of the shipping, by the value of its lines, and the two orders add up to what the buyer was charged", async () => {
     // Lines 120.00 (ERP A) and 20.00 (ERP B), and 5.00 shipping.
-    box.commerce.db.orders.get(ORDER_ID).base_grand_total = 145;
+    Object.assign(box.commerce.db.orders.get(ORDER_ID), {
+      base_grand_total: 145,
+      base_shipping_amount: 5,
+    });
 
     await place();
 

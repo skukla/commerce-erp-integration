@@ -102,6 +102,15 @@ describe("Given the ERP contract", () => {
     expect(orderSaved.fields.map((f) => f.name)).toContain(
       "items[].base_tax_amount",
     );
+    // AB-81: the shipping the ERP is sent comes from Commerce's own shipping figures.
+    expect(orderSaved.fields.map((f) => f.name)).toEqual(
+      expect.arrayContaining([
+        "base_shipping_amount",
+        "base_shipping_discount_amount",
+        "base_shipping_tax_amount",
+        "base_shipping_discount_tax_compensation_amnt",
+      ]),
+    );
   });
 
   // Contract version 18 (AB-26s, the card half): an order paid at checkout carries the

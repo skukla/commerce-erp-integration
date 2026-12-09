@@ -2,9 +2,66 @@
  * AB-81 (owner 2026-10-22): an order's shipping goes to the ERPs with its lines, so each ERP's
  * invoice carries its share and the payments add up to what the buyer was charged.
  */
+import { readFileSync } from "node:fs";
+
 import { shippingOf, shippingShares } from "#lib/order-amounts";
 
-describe("Given an order's shipping", () => {
+/** A real order as Commerce answers GET orders/11 (captured; see the file's _captured): its body. */
+const order11 = JSON.parse(
+  readFileSync(
+    new URL("../fixtures/commerce/order-11.json", import.meta.url),
+    "utf8",
+  ),
+).body;
+
+/*
+ * Commerce's own shipping figures (the order event carries them from app version 0.15.0; the
+ * names are the order's own, as GET orders/{id} answers them: test/fixtures/commerce/order-11.json).
+ * What the buyer paid for shipping is its amount, less its discount, plus its tax.
+ */
+describe("Given an order carrying Commerce's shipping fields", () => {
+  test("Then shipping is the shipping amount less its discount plus its tax, whatever else the order holds", () => {
+    const order = {
+      // A gift wrap or store credit the grand total holds is not shipping.
+      base_grand_total: 140,
+      base_shipping_amount: 10,
+      base_shipping_discount_amount: 2,
+      base_shipping_tax_amount: 0.66,
+      items: [{ base_price: 100, item_id: 1, qty_ordered: 1, sku: "A1" }],
+    };
+    expect(shippingOf(order)).toBe(8.66);
+  });
+
+  test("Then an order whose shipping fields are 0 has no shipping, even when its grand total is more than its lines", () => {
+    const order = {
+      base_grand_total: 115,
+      base_shipping_amount: 0,
+      base_shipping_discount_amount: 0,
+      base_shipping_tax_amount: 0,
+      items: [{ base_price: 100, item_id: 1, qty_ordered: 1, sku: "A1" }],
+    };
+    expect(shippingOf(order)).toBe(0);
+  });
+
+  test("Then the figures as Commerce answers them over REST give the order's shipping", () => {
+    expect(shippingOf(order11)).toBe(20);
+  });
+
+  // Prices including tax, discount taken off them: Commerce adds back a tax compensation, which
+  // the grand total holds, so the shipping the buyer paid holds it too.
+  test("Then the tax compensation on a discounted tax-inclusive shipping price is part of the shipping", () => {
+    const order = {
+      base_shipping_amount: 10,
+      base_shipping_discount_amount: 2,
+      base_shipping_discount_tax_compensation_amnt: 0.15,
+      base_shipping_tax_amount: 0.65,
+      items: [],
+    };
+    expect(shippingOf(order)).toBe(8.8);
+  });
+});
+
+describe("Given an order event from before the shipping fields were subscribed", () => {
   test("Then it is what the order charged beyond its lines: the grand total less each line's quantity × price, tax and discount", () => {
     const order = {
       base_grand_total: 26.21,

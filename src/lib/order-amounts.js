@@ -7,12 +7,12 @@
  * items carry no row total (live 2026-10-02: a total read from base_row_total came out 0), so
  * quantity and price are read instead, as the ERP's lines are.
  *
- * Shipping (AB-81, owner 2026-10-22) is what the order charged beyond its lines: its grand total
- * less the lines, which is the shipping, its tax, less any shipping discount. Read this way it
- * needs no field the order event does not already carry. Split between ERPs, it goes with the
- * lines, in proportion to each part's value after discounts (value, not item count: a 500.00
- * item and a 5.00 item must not share freight evenly), and the cents that do not divide go to
- * the larger part, so the shares always add up to the order's shipping exactly.
+ * Shipping (AB-81, owner 2026-10-22) is what the buyer paid for it, read from Commerce's own
+ * shipping fields, which the order event carries from app version 0.15.0 (shippingOf). Split
+ * between ERPs, it goes with the lines, in proportion to each part's value after discounts
+ * (value, not item count: a 500.00 item and a 5.00 item must not share freight evenly), and the
+ * cents that do not divide go to the larger part, so the shares always add up to the order's
+ * shipping exactly.
  */
 
 /** Money, to the cent. */
@@ -75,17 +75,38 @@ export function linesValue(lines) {
   );
 }
 
+const isGiven = (value) => value !== undefined && value !== null;
+
 /**
- * What the order charged for shipping: its grand total less its lines. Never below 0, and 0
- * for an order that names no grand total.
+ * What the buyer paid for shipping, from Commerce's own shipping figures: the shipping amount,
+ * less the discount on it (Commerce stores it as a positive amount), plus its tax, plus the tax
+ * compensation Commerce adds when a discount is taken off a price that includes tax (the order's
+ * base_shipping_* fields, named as GET orders/{id} answers them, "amnt" being Commerce's own
+ * spelling, and carried by the order event from app version 0.15.0). Never below 0.
+ *
+ * An order that carries no shipping amount takes the reading this replaced: what the grand total
+ * holds beyond the lines. That is for order events raised under the subscription from before
+ * 0.15.0, which can still arrive after this code is deployed: Adobe I/O Events redelivers an event
+ * that failed for up to a day, and a store keeps the old subscription until a deploy upgrades it
+ * (docs/eventing.md). The old reading counts a surcharge such as gift wrap as shipping, and comes
+ * out short when store credit or a gift card paid part of the order, which is why it is not used
+ * when the fields are there.
  * @param {object} order the Commerce order (its event's value, or as read over REST)
  * @returns {number}
  */
 export function shippingOf(order) {
-  if (
-    order?.base_grand_total === undefined ||
-    order.base_grand_total === null
-  ) {
+  if (isGiven(order?.base_shipping_amount)) {
+    return Math.max(
+      0,
+      cents(
+        Number(order.base_shipping_amount) -
+          Number(order.base_shipping_discount_amount ?? 0) +
+          Number(order.base_shipping_tax_amount ?? 0) +
+          Number(order.base_shipping_discount_tax_compensation_amnt ?? 0),
+      ),
+    );
+  }
+  if (!isGiven(order?.base_grand_total)) {
     return 0;
   }
   return Math.max(

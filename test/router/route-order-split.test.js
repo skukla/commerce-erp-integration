@@ -123,7 +123,16 @@ describe("Given a mixed order and two ERPs", () => {
   // share and the parts add up to what the buyer was charged.
   test("Then the order's shipping is split by each part's value, to the cent, and each part bills its share and keeps it", async () => {
     const d = deps();
-    await routeOrder({}, { ...ORDER, base_grand_total: 310 }, d, ERPS);
+    // Shipping 10.00, 0.50 off by a shipping discount, plus 0.50 tax: 10.00, from Commerce's own
+    // fields; the grand total also holds 3.00 of gift wrap, which is not shipping.
+    const order = {
+      ...ORDER,
+      base_grand_total: 313,
+      base_shipping_amount: 10,
+      base_shipping_discount_amount: 0.5,
+      base_shipping_tax_amount: 0.5,
+    };
+    await routeOrder({}, order, d, ERPS);
 
     const sent = d.erp.createOrder.mock.calls.map(([params, body]) => ({
       erp: params.ERP_BASE_URL,

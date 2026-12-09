@@ -172,6 +172,7 @@ describe("Given one of two ERPs credits its line", () => {
     base_shipping_amount: 5,
     base_shipping_invoiced: 5,
     base_shipping_refunded: 0,
+    base_shipping_tax_amount: 0.4,
     items: [
       { ...ORDER_DOC.items[0], base_price: 10 },
       ORDER_DOC.items[1],

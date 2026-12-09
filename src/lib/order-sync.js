@@ -58,10 +58,20 @@ export function isNewOrder(order) {
  * order one ERP takes, else the share the router gave this part (src/router/route-order.js).
  * Measured live in October 2026: a part carried none, so its invoice and payment left the
  * buyer's company short by the shipping it was charged.
+ *
+ * A whole order's total is its grand total, which store credit, a gift card or reward points
+ * bring down, so the shipping can be more than it. The ERP refuses shipping beyond the total
+ * (contract version 25), and a refused order would be dropped, so a whole order's shipping is
+ * never sent above its grand total.
  */
 function shippingFor(order, shared, share) {
   if (!shared) {
-    return shippingOf(order);
+    // The same figure erpOrderFrom sends as the total.
+    const total = Number(order.base_grand_total ?? 0);
+    const shipping = shippingOf(order);
+    return Number.isFinite(total)
+      ? Math.max(0, Math.min(shipping, total))
+      : shipping;
   }
   return Math.max(0, Number(share) || 0);
 }

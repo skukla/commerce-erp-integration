@@ -401,6 +401,18 @@
               },
               {
                 "name": "items[].parent_item_id"
+              },
+              {
+                "name": "base_shipping_amount"
+              },
+              {
+                "name": "base_shipping_discount_amount"
+              },
+              {
+                "name": "base_shipping_tax_amount"
+              },
+              {
+                "name": "base_shipping_discount_tax_compensation_amnt"
               }
             ],
             "label": "Order Saved",
@@ -650,7 +662,7 @@
     "displayName": "ERP Integration",
     "id": "commerce-erp-integration",
     "upgradeMode": "auto",
-    "version": "0.14.0"
+    "version": "0.15.0"
   },
   "webhooks": [
     {
