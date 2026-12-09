@@ -75,7 +75,7 @@ describe("Given a payment reimbursed to a company's credit", () => {
 
     const result = await revertLedger(w);
 
-    expect(result).toEqual({ failed: [], reverted: 1 });
+    expect(result).toEqual({ editedSince: [], failed: [], reverted: 1 });
     expect(w.payment).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         after: 42.5,

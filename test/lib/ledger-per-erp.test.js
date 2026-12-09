@@ -114,7 +114,7 @@ describe("Given writes from two ERPs", () => {
 
     const result = await revertLedger(w, "contoso");
 
-    expect(result).toEqual({ failed: [], reverted: 2 });
+    expect(result).toEqual({ editedSince: [], failed: [], reverted: 2 });
     expect(w.stock).toHaveBeenCalledWith("B1", "east", 10);
     expect(w.tierPrice).toHaveBeenCalledTimes(1);
     expect(w.price).not.toHaveBeenCalled();
@@ -135,10 +135,15 @@ describe("Given writes from two ERPs", () => {
     const w = writers();
 
     expect(await revertLedger(w, "contoso")).toEqual({
+      editedSince: [],
       failed: [],
       reverted: 0,
     });
-    expect(await revertLedger(w, "erp")).toEqual({ failed: [], reverted: 1 });
+    expect(await revertLedger(w, "erp")).toEqual({
+      editedSince: [],
+      failed: [],
+      reverted: 1,
+    });
     expect(w.price).toHaveBeenCalledWith("A1", 120);
     expect(await readLedger()).toEqual([]);
   });
@@ -164,6 +169,7 @@ describe("Given writes from two ERPs", () => {
     const result = await revertLedger(w, "contoso");
 
     expect(result).toEqual({
+      editedSince: [],
       failed: [{ error: "locked", field: "price", id: "A1" }],
       reverted: 0,
     });

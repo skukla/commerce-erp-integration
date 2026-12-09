@@ -15,6 +15,8 @@ export const COMPANY_STATUS = {
   REJECTED: 2,
 };
 
+import { stockKey } from "#lib/ledger-current";
+
 import { createFakeBalance } from "./fake-commerce-balance.js";
 import {
   createFakeReturns,
@@ -699,6 +701,22 @@ export function createFakeCommerce() {
   const before = {
     nameOf: async (_p, sku) => db.products.get(sku)?.name,
     priceOf: async (_p, sku) => db.products.get(sku)?.price,
+    // The bulk reads detach compares with what the ERP wrote (AB-83).
+    productsNow: async (_p, skus) =>
+      new Map(
+        skus
+          .filter((sku) => db.products.has(sku))
+          .map((sku) => {
+            const { name, price } = db.products.get(sku);
+            return [sku, { name, price }];
+          }),
+      ),
+    quantitiesNow: async (_p, skus) =>
+      new Map(
+        [...db.sourceItems]
+          .filter(([key]) => skus.includes(key.split("|")[0]))
+          .map(([key, quantity]) => [stockKey(...key.split("|")), quantity]),
+      ),
     quantityOf: async (_p, sku, source) =>
       db.sourceItems.get(`${sku}|${source}`),
   };

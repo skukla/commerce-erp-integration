@@ -19,6 +19,7 @@
 import { paramsForErp } from "#adapters/contract";
 import { closeOrders, prepareClose } from "#lib/close-orders";
 import { revertErp } from "#lib/detach-erp";
+import { currentValues } from "#lib/ledger-current";
 
 /**
  * The ledger's writers: one per thing the ERP can change on Commerce (lib/ledger.js).
@@ -54,6 +55,19 @@ function ledgerWriters(params, { balance, commerce, tierPrices }) {
 }
 
 /**
+ * What Commerce holds now for the entries about to be put back, so the answer can name each
+ * value edited in the Admin since the ERP wrote it (lib/ledger-current.js, AB-83). Absent when
+ * the caller gave no readers: nothing is then compared.
+ * @param {object} params action params
+ * @param {object} deps `{ current?: { productsNow, quantitiesNow, getCompany, getCompanyCredit } }`
+ */
+function currentReader(params, { current }) {
+  return current
+    ? (entries) => currentValues(params, entries, current)
+    : undefined;
+}
+
+/**
  * Undo what the integration wrote on Commerce: for every ERP, or with `params.erp` for that
  * one ERP only (AB-16c: its ledger entries, its share of each company's credit, and its own
  * orders), leaving the other ERPs' writes. The caller checks the id is listed (erp/detach).
@@ -65,7 +79,7 @@ function ledgerWriters(params, { balance, commerce, tierPrices }) {
  * carries `closed`.
  *
  * @param {object} params action params; `erp` the one ERP to undo; `closeOrders` true to close
- * @param {object} deps `{ erps?, commerce: { clearExtOrderId, unholdIfHeld, getCompany, setCompanyCreditLimit, setCompanyCustomAttributes, setCompanyStatus, setProductName, setProductPrice, setStock, findOrderByIncrementId, orders: { get, cancel, comment } }, erp: { listOrders }, ledger, tierPrices: { revertTierPrice }, balance: { decreaseCompanyBalance }, orderClient?: { listOrderReturns, getReturn, updateReturn, refundOrder }, orderParts?, today? }`
+ * @param {object} deps `{ erps?, commerce: { clearExtOrderId, unholdIfHeld, getCompany, setCompanyCreditLimit, setCompanyCustomAttributes, setCompanyStatus, setProductName, setProductPrice, setStock, findOrderByIncrementId, orders: { get, cancel, comment } }, erp: { listOrders }, ledger, tierPrices: { revertTierPrice }, balance: { decreaseCompanyBalance }, orderClient?: { listOrderReturns, getReturn, updateReturn, refundOrder }, orderParts?, today?, current?: { productsNow, quantitiesNow, getCompany, getCompanyCredit } }` (`current` lets `reverted.editedSince` name what was edited since, AB-83)
  * @returns {Promise<{ erp?: string, reverted: object, orders: { cleared: number, failed: object[] }, holds: { released: number, failed: object[] }, closed?: object }>}
  */
 export async function detach(params, deps) {
@@ -73,9 +87,10 @@ export async function detach(params, deps) {
   const erpId = params.erp ? String(params.erp) : undefined;
   const closing = params.closeOrders === true && erpId === undefined;
   const writers = ledgerWriters(params, deps);
+  const options = { readCurrent: currentReader(params, deps) };
   const reverted = erpId
-    ? await revertErp(params, erpId, writers, deps)
-    : await ledger.revertLedger(writers);
+    ? await revertErp(params, erpId, writers, deps, options)
+    : await ledger.revertLedger(writers, undefined, options);
   const orders = { cleared: 0, failed: [] };
   const holds = { failed: [], released: 0 };
   const cleared = new Set();

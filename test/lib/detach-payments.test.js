@@ -65,7 +65,11 @@ describe("Given a payment the ERP posted gave a company credit back", () => {
         value: 42.5,
       },
     );
-    expect(result.reverted).toEqual({ failed: [], reverted: 1 });
+    expect(result.reverted).toEqual({
+      editedSince: [],
+      failed: [],
+      reverted: 1,
+    });
     expect(await ledger.readLedger()).toEqual([]);
   });
 

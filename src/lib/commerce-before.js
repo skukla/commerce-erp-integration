@@ -10,7 +10,8 @@
  * A read that cannot answer returns NOT_READ. The ledger then records nothing, which is
  * the honest outcome: a value nobody knows must not be "restored" to a guess.
  */
-import { commerceClient } from "#lib/commerce";
+import { commerceClient, readAllPages, skuIn, skuLists } from "#lib/commerce";
+import { stockKey } from "#lib/ledger-current";
 
 /** No answer — not a value, and not something to write back later. */
 const NOT_READ = undefined;
@@ -90,4 +91,62 @@ export async function quantityOf(params, sku, source) {
   } catch {
     return NOT_READ;
   }
+}
+
+/**
+ * Many SKUs' names and prices, one products search per hundred SKUs: what detach compares with
+ * what the ERP wrote before putting the old values back (lib/ledger-current.js, AB-83). A SKU
+ * Commerce does not have, or one holding a comma, is absent; so is a price that is not a number.
+ *
+ * @param {object} params - the action params
+ * @param {string[]} skus - the SKUs
+ * @returns {Promise<Map<string, {name?: string, price?: number}>>}
+ */
+export async function productsNow(params, skus) {
+  const client = await commerceClient(params);
+  const found = new Map();
+  for (const list of skuLists(skus)) {
+    // biome-ignore lint/performance/noAwaitInLoops: one search at a time on a slow store
+    const products = await readAllPages(client, "products", skuIn(list));
+    for (const product of products) {
+      // Number(null) is 0, a real price: a product with no price must not read as free.
+      const price =
+        product.price === null || product.price === undefined
+          ? Number.NaN
+          : Number(product.price);
+      found.set(product.sku, {
+        name: product.name,
+        ...(Number.isFinite(price) ? { price } : {}),
+      });
+    }
+  }
+  return found;
+}
+
+/**
+ * Many SKUs' quantities at every source, one source-items search per hundred SKUs, keyed by
+ * SKU and source (lib/ledger-current.js stockKey).
+ *
+ * @param {object} params - the action params
+ * @param {string[]} skus - the SKUs
+ * @returns {Promise<Map<string, number>>}
+ */
+export async function quantitiesNow(params, skus) {
+  const client = await commerceClient(params);
+  const found = new Map();
+  for (const list of skuLists(skus)) {
+    // biome-ignore lint/performance/noAwaitInLoops: one search at a time on a slow store
+    const rows = await readAllPages(
+      client,
+      "inventory/source-items",
+      skuIn(list),
+    );
+    for (const row of rows) {
+      const quantity = Number(row.quantity);
+      if (Number.isFinite(quantity)) {
+        found.set(stockKey(row.sku, row.source_code), quantity);
+      }
+    }
+  }
+  return found;
 }

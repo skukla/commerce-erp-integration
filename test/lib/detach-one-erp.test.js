@@ -158,7 +158,7 @@ describe("Given two ERPs and detach for one of them", () => {
       erp: "contoso",
       holds: { failed: [], released: 1 },
       orders: { cleared: 1, failed: [] },
-      reverted: { failed: [], reverted: 3 },
+      reverted: { editedSince: [], failed: [], reverted: 3 },
     });
     expect(
       (await ledger.readLedger()).map((e) => [e.id, e.field, e.erpIds]),
@@ -189,6 +189,7 @@ describe("Given two ERPs and detach for one of them", () => {
     commerce.setCompanyCreditLimit.mockRejectedValueOnce(new Error("locked"));
     const result = await detach({ erp: "contoso" }, deps());
     expect(result.reverted).toEqual({
+      editedSince: [],
       failed: [{ error: "locked", field: "credit", id: "7" }],
       reverted: 2,
     });
@@ -245,5 +246,157 @@ describe("Given credit ledgered before entries named their ERP", () => {
     );
     expect(commerce.setProductPrice).not.toHaveBeenCalled();
     expect((await ledger.readLedger()).map((e) => e.id)).toEqual(["B1"]);
+  });
+});
+
+/*
+ * AB-83: detach names each value the SC edited in the Admin since the ERP wrote it. With one ERP
+ * named, a company's credit is rebuilt rather than restored, so it is compared here too; and the
+ * entries the other ERPs keep take what the undo wrote, or a later reset would blame the SC for
+ * the integration's own change.
+ */
+describe("Given two ERPs' credit on one company, as they wrote it, and detach given readers", () => {
+  const both = [
+    attr("erp_erp_credit_limit", "1000"),
+    attr("erp_contoso_credit_limit", "400"),
+  ];
+  let limitNow;
+  const current = () => ({
+    getCompanyCredit: vi.fn(async () => ({ credit_limit: limitNow })),
+    productsNow: vi.fn(async () => new Map()),
+    quantitiesNow: vi.fn(async () => new Map()),
+  });
+  beforeEach(async () => {
+    ledger.resetLedgerClient(memoryState());
+    companies[7] = [...both];
+    limitNow = 1400;
+    for (const erpId of ["erp", "contoso"]) {
+      // biome-ignore lint/performance/noAwaitInLoops: one ledger document, in order
+      await ledger.recordCompanyWrite({
+        after: both,
+        before: [],
+        companyId: 7,
+        erpId,
+        field: "customAttributes",
+      });
+      await ledger.recordCompanyWrite({
+        after: 1400,
+        before: 100,
+        companyId: 7,
+        erpId,
+        extra: { creditId: 42 },
+        field: "creditLimit",
+      });
+    }
+  });
+
+  test("Then a credit limit the SC changed since is named, and still rebuilt", async () => {
+    limitNow = 2000;
+
+    const result = await detach(
+      { erp: "contoso" },
+      { ...deps(), current: current() },
+    );
+
+    expect(result.reverted.editedSince).toEqual([
+      {
+        field: "creditLimit",
+        found: 2000,
+        id: "7",
+        kind: "company",
+        wrote: 1400,
+      },
+    ]);
+    expect(commerce.setCompanyCreditLimit).toHaveBeenCalledWith(
+      { erp: "contoso" },
+      42,
+      "7",
+      1000,
+    );
+  });
+
+  test("Then the ERP's own attribute changed since is named; another ERP's is not its concern", async () => {
+    companies[7] = [
+      attr("erp_erp_credit_limit", "1200"),
+      attr("erp_contoso_credit_limit", "450"),
+    ];
+
+    const result = await detach(
+      { erp: "contoso" },
+      { ...deps(), current: current() },
+    );
+
+    expect(result.reverted.editedSince).toEqual([
+      {
+        field: "customAttributes",
+        found: [attr("erp_contoso_credit_limit", "450")],
+        id: "7",
+        kind: "company",
+        wrote: [attr("erp_contoso_credit_limit", "400")],
+      },
+    ]);
+  });
+
+  /** A full reset (every ERP) with readers, Commerce as the test left it. */
+  const fullReset = () =>
+    detach(
+      {},
+      {
+        ...deps(),
+        commerce: {
+          ...commerce,
+          setCompanyStatus: vi.fn(),
+          setProductName: vi.fn(),
+          setStock: vi.fn(),
+        },
+        current: { ...current(), getCompany: commerce.getCompany },
+      },
+    );
+
+  test("Then a full reset after one ERP's undo finds nothing edited", async () => {
+    await detach({ erp: "contoso" }, { ...deps(), current: current() });
+    companies[7] = [attr("erp_erp_credit_limit", "1000")];
+    limitNow = 1000;
+
+    const result = await fullReset();
+
+    expect(result.reverted.editedSince).toEqual([]);
+    expect(result.reverted.failed).toEqual([]);
+  });
+
+  // The undo of one ERP keeps the other's attribute as Commerce holds it; the ledger must not
+  // take the SC's edit to it as the integration's, or the reset would erase it without a word.
+  test("Then an SC edit to the other ERP's credit, kept by one ERP's undo, is named by the full reset", async () => {
+    companies[7] = [
+      attr("erp_erp_credit_limit", "1200"),
+      attr("erp_contoso_credit_limit", "400"),
+    ];
+    const first = await detach(
+      { erp: "contoso" },
+      { ...deps(), current: current() },
+    );
+    expect(first.reverted.editedSince).toEqual([]);
+    companies[7] = [attr("erp_erp_credit_limit", "1200")];
+    limitNow = 1200;
+
+    const result = await fullReset();
+
+    expect(result.reverted.editedSince).toEqual([
+      {
+        field: "customAttributes",
+        found: [attr("erp_erp_credit_limit", "1200")],
+        id: "7",
+        kind: "company",
+        wrote: [attr("erp_erp_credit_limit", "1000")],
+      },
+    ]);
+  });
+
+  test("Then without readers nothing is compared", async () => {
+    limitNow = 2000;
+
+    const result = await detach({ erp: "contoso" }, deps());
+
+    expect(result.reverted.editedSince).toEqual([]);
   });
 });

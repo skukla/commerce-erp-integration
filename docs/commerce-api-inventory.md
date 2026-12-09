@@ -21,6 +21,7 @@ row says otherwise.
 | `PUT products/{sku}` (`product.name`, `product.price`) | `setProductName`, `setProductPrice`; kit `updateProduct` | ERP price/name → Commerce; revert | used today |
 | `POST products`, `DELETE products/{sku}` | kit `createProduct`, `deleteProduct` | kit scaffolding; not called by our flows | present, unused |
 | `GET inventory/source-items` (`sku` filter) | `warehousesOfSku`, `sourceCodesOf` | a product's stock at every source, sent on the product and stock events and after a move | used today |
+| `GET products`, `GET inventory/source-items` (`sku` `in` filter, a hundred SKUs a search) | `productsNow`, `quantitiesNow` (`lib/commerce-before.js`) | detach reads what Commerce holds now, to name each value edited in the Admin since the ERP wrote it (AB-83) | products: the same search `productAttributesOfSkus` makes; source items with `in`: not yet seen live |
 | `POST inventory/source-items` | `setStock`; kit stock client | ERP stock → Commerce; revert | used today |
 | `GET inventory/sources` (404-tolerant) | `listSources` | source names → warehouse names; move stock's pickers, cut down with several ERPs to the owning ERP's own (its `GET health`, `lib/offered-warehouses.js`) and those no ERP holds | used today |
 | `GET company/{id}` | `readCompanyRow`, `getCompany` | company event → partner; block handler | used today |

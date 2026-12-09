@@ -27,6 +27,7 @@
 import stateLib from "@adobe/aio-lib-state";
 
 import { SINGLE_ERP_ID } from "#lib/erps";
+import { editOf, withinReadLimit } from "#lib/ledger-current";
 
 const KEY = "erp-company-ledger";
 const TTL_SECONDS = 365 * 24 * 60 * 60;
@@ -344,11 +345,21 @@ function keep(entries) {
  *      tierPrice(entry) (delete the row written, or put back the price it held),
  *      payment(entry) (take back the credit a payment gave a company) }`
  * @param {string} [erpId] the one ERP to undo; every ERP when absent
- * @returns {Promise<{ reverted: number, failed: {id, field, error}[] }>}
+ * @param {object} [options] `{ readCurrent(entries) }`: what Commerce holds now for the entries
+ *   about to be put back, as a Map from entry to value (lib/ledger-current.js). Read once,
+ *   before any write; each value no longer what the ERP wrote is named in `editedSince` and
+ *   still put back (AB-83). Without it, or when it fails, nothing is compared.
+ * @returns {Promise<{ reverted: number, failed: {id, field, error}[],
+ *   editedSince: {kind, id, field, source?, wrote, found}[] }>}
  */
-export async function revertLedger(writers, erpId) {
+export async function revertLedger(writers, erpId, { readCurrent } = {}) {
   const entries = (await readLedger()).map(asEntry);
   const selected = revertedBy(erpId);
+  const current = await readCurrentSafely(
+    readCurrent,
+    entries.filter(selected),
+  );
+  const editedSince = [];
   const failed = [];
   // The entry itself, not every entry sharing its id and field: two tier prices of one SKU
   // (two groups, two quantities) are two rows, and only the failed one stays.
@@ -360,6 +371,11 @@ export async function revertLedger(writers, erpId) {
         // biome-ignore lint/performance/noAwaitInLoops: one record's writes, in the order written
         await revertOne(entry, writers);
         reverted += 1;
+        // Named only once overwritten: a failed revert left the SC's edit where it was.
+        const edit = editOf(entry, current);
+        if (edit) {
+          editedSince.push(edit);
+        }
       } catch (error) {
         failed.push({ error: error.message, field: entry.field, id: entry.id });
         stays.add(entry);
@@ -372,7 +388,15 @@ export async function revertLedger(writers, erpId) {
     revertInOrder,
   );
   await keep(entries.filter((e) => !selected(e) || stays.has(e)));
-  return { failed, reverted };
+  return { editedSince, failed, reverted };
+}
+
+/** What Commerce holds now, or nothing (lib/ledger-current.js withinReadLimit). */
+function readCurrentSafely(readCurrent, entries) {
+  if (!readCurrent || entries.length === 0) {
+    return Promise.resolve(new Map());
+  }
+  return withinReadLimit(() => readCurrent(entries));
 }
 
 /**
@@ -406,20 +430,31 @@ async function inParallel(items, limit, work) {
 
 /**
  * One ERP's credit is off a company: drop it from the company's credit entries, or drop the
- * entries once the company is back to the limit it had before any ERP (`restored`).
+ * entries once the company is back to the limit it had before any ERP (`restored`). The entries
+ * kept take what the undo wrote as their `after` (`kept`, `limit`), so a later reset compares
+ * Commerce with that and not with the set before this ERP came off (AB-83).
  * @param {string} companyId the company
  * @param {string} erpId the ERP undone
- * @param {{ restored: boolean }} outcome
+ * @param {{ restored: boolean, kept?: object[], limit?: number | null }} outcome
  */
-export async function forgetCompanyErp(companyId, erpId, { restored }) {
+export async function forgetCompanyErp(
+  companyId,
+  erpId,
+  { restored, kept, limit },
+) {
   const entries = (await readLedger()).map(asEntry);
+  const written = { creditLimit: limit, customAttributes: kept };
   const next = entries.flatMap((e) => {
     if (!isSharedCredit(e) || e.id !== String(companyId)) {
       return [e];
     }
-    return restored
-      ? []
-      : [{ ...e, erpIds: erpsOfEntry(e).filter((id) => id !== erpId) }];
+    if (restored) {
+      return [];
+    }
+    const after = written[e.field] ?? e.after;
+    return [
+      { ...e, after, erpIds: erpsOfEntry(e).filter((id) => id !== erpId) },
+    ];
   });
   await keep(next);
 }

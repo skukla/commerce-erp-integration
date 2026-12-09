@@ -15,6 +15,8 @@ vi.mock("#lib/detach", () => ({
 vi.mock("#lib/erps", () => ({ loadErps: vi.fn() }));
 
 import { readRun, resetRunsClient } from "#lib/action-runs";
+import * as commerceLib from "#lib/commerce";
+import * as commerceBefore from "#lib/commerce-before";
 import * as companyBalance from "#lib/company-balance";
 import { detach } from "#lib/detach";
 import { loadErps } from "#lib/erps";
@@ -55,6 +57,18 @@ describe("Given the detach action", () => {
       { ...POST, erp: "contoso" },
       expect.objectContaining({ erps: ERPS }),
     );
+  });
+
+  // AB-83: without these readers detach compares nothing, and the answer would name no edit.
+  test("Then detach is given the readers that name what was edited since the ERP wrote it", async () => {
+    await post();
+    const { current } = detach.mock.calls[0][1];
+    expect(current).toEqual({
+      getCompany: commerceLib.getCompany,
+      getCompanyCredit: commerceLib.getCompanyCredit,
+      productsNow: commerceBefore.productsNow,
+      quantitiesNow: commerceBefore.quantitiesNow,
+    });
   });
 
   test("Then an ERP not in the list is refused in words, and nothing is undone", async () => {

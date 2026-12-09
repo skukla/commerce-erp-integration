@@ -71,7 +71,7 @@ describe("Given the company ledger", () => {
     const result = await revertLedger(writers);
     expect(writers.creditLimit).toHaveBeenCalledWith("7", 42, 1000);
     expect(writers.status).toHaveBeenCalledWith("8", 1);
-    expect(result).toEqual({ failed: [], reverted: 2 });
+    expect(result).toEqual({ editedSince: [], failed: [], reverted: 2 });
     expect(await readLedger()).toEqual([]);
   });
   test("Then a failed revert keeps only the failed entries", async () => {
@@ -193,7 +193,7 @@ describe("Given the ERP writing a product's price or stock into Commerce", () =>
 
     const result = await revertLedger(writers);
 
-    expect(result).toMatchObject({ failed: [], reverted: 3 });
+    expect(result).toMatchObject({ editedSince: [], failed: [], reverted: 3 });
     expect(writers.price).toHaveBeenCalledWith("A1", 120);
     expect(writers.stock).toHaveBeenCalledWith("A1", "east", 10);
     expect(writers.creditLimit).toHaveBeenCalledWith("7", 9, 100);

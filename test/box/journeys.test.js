@@ -439,6 +439,35 @@ describe("Pair in a box: the entity matrix, both directions", () => {
     expect(number).toBeTruthy();
   });
 
+  // AB-83 (owner, 2026-10-27): the ERP owns what it wrote, so reset still puts it back, but an
+  // Admin edit made since is named in the answer instead of vanishing without a word.
+  test("Sellable item, ERP → Commerce, then edited in the Admin: reset still puts the price back and names the edit it overwrote", async () => {
+    await seeded();
+    await box.erp.call("products", {
+      body: { listPrice: 12, warehouses: [{ code: "east", quantity: 7 }] },
+      method: "PATCH",
+      path: "/A1",
+    });
+    await deliverErpEvents();
+    box.commerce.db.products.get("A1").price = 15;
+    const current = {
+      ...box.commerce.before,
+      getCompany: commerceLib.getCompany,
+      getCompanyCredit: commerceLib.getCompanyCredit,
+    };
+
+    const result = await detach(
+      {},
+      { commerce: commerceLib, current, erp, ledger },
+    );
+
+    expect(result.reverted.editedSince).toEqual([
+      { field: "price", found: 15, id: "A1", kind: "product", wrote: 12 },
+    ]);
+    expect(box.commerce.db.products.get("A1").price).toBe(10);
+    expect(box.commerce.db.sourceItems.get("A1|east")).toBe(20);
+  });
+
   // Tailspin, 2026-10-02 (AB-62): Commerce raised two save events for the first rename, the
   // second after the ERP had renamed back, and it put the first name back into the ERP.
   test("Sellable item, ERP → Commerce → ERP: a rename, its echo, a rename back and the first rename's late second echo leave both systems on the second name; a rename made in Commerce still reaches the ERP", async () => {
@@ -614,7 +643,11 @@ describe("Pair in a box: the entity matrix, both directions", () => {
       {},
       { commerce: commerceLib, erp, ledger, tierPrices },
     );
-    expect(result.reverted).toEqual({ failed: [], reverted: 3 });
+    expect(result.reverted).toEqual({
+      editedSince: [],
+      failed: [],
+      reverted: 3,
+    });
     expect([...box.commerce.db.tierPrices]).toEqual(catalogBefore);
     expect(await ledger.readLedger()).toEqual([]);
   });
