@@ -1,0 +1,34 @@
+hooks:
+  pre-app-build: EXTENSION=backend-ui/2 npx aio-commerce-lib-app hooks pre-app-build
+  build-static: npm run build:admin-ui
+  pre-app-dev: EXTENSION=backend-ui/2 npx aio-commerce-lib-app hooks pre-app-dev
+  pre-app-run: EXTENSION=backend-ui/2 npx aio-commerce-lib-app hooks pre-app-run
+
+operations:
+  view:
+    - type: web
+      impl: index.html
+  workerProcess:
+    - type: action
+      impl: admin-ui/order-grid
+
+web:
+  src: web-src
+  response-headers:
+    /*.html:
+      cache-control: no-cache
+
+runtimeManifest:
+  packages:
+    admin-ui:
+      license: Apache-2.0
+      actions:
+        order-grid:
+          function: actions/order-grid/index.js
+          web: "yes"
+          runtime: nodejs:24
+          inputs:
+            LOG_LEVEL: debug
+          annotations:
+            require-adobe-auth: true
+            final: true

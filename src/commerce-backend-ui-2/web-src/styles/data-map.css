@@ -1,0 +1,139 @@
+.dm-caption {
+  margin: 4px 0 22px;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.map-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: #fdeee6;
+  border-radius: 50%;
+}
+.map-icon svg {
+  width: 19px;
+  height: 19px;
+  fill: var(--primary-hover);
+}
+
+.dm-svg {
+  width: 100%;
+  height: 20px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--text-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dm-svg[data-dir="to-erp"] {
+  stroke: var(--primary-hover);
+}
+
+.mg-head,
+.mg-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) 210px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 28px;
+  align-items: center;
+}
+.mg-head {
+  padding: 0 18px 12px;
+}
+.map-col {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.map-col-c::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  content: "";
+  background: var(--primary);
+  border-radius: 2px;
+}
+.mg-row {
+  border-top: 1px solid var(--line);
+}
+.mg-row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.mg-line {
+  min-height: 66px;
+  padding: 9px 18px;
+}
+.ex-lead {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.ex-cell small {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.map-arrow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.ex-cell {
+  display: block;
+  min-width: 0;
+  padding: 6px 10px;
+  margin: 0 -10px;
+  font-family: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+}
+button.ex-cell {
+  cursor: pointer;
+}
+button.ex-cell:hover {
+  background: var(--row-hover);
+}
+.ex-cell strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.ex-lead .ex-cell {
+  margin-left: 0;
+}
+.ex-lead small {
+  font-weight: 400;
+}
+
+button.ex-cell strong {
+  color: var(--link);
+}
+.ex-cell.is-empty strong {
+  font-weight: 400;
+  color: #b0b0b0;
+}
+
+@media (max-width: 1360px) {
+  .mg-head,
+  .mg-line {
+    grid-template-columns: minmax(0, 1.15fr) 180px minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 20px;
+  }
+}

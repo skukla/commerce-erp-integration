@@ -1,0 +1,9 @@
+extensions:
+  - extensionPointId: commerce/extensibility/1
+  - extensionPointId: commerce/configuration/1
+  - extensionPointId: commerce/backend-ui/2
+
+apis:
+  - code: commerceeventing
+  - code: CloudIntegrationSDK
+  - code: AdobeIOManagementAPISDK

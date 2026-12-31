@@ -1,0 +1,91 @@
+{
+  "name": "commerce-erp-integration",
+  "version": "1.0.0-beta.4",
+  "private": true,
+  "description": "Adobe Commerce integration to a demo ERP (skukla/demo-erp), built on the Commerce integration starter kit: orders to the ERP with the ERP number written back, the ERP's contract prices in each company's shared catalog, ERP-owned prices, stock, credit limits and order statuses flowing back, and a detach that undoes what it wrote into Commerce. Demo Builder fills the ERP from Commerce.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skukla/commerce-erp-integration.git"
+  },
+  "license": "Apache-2.0",
+  "author": "Adobe Inc.",
+  "type": "module",
+  "imports": {
+    "#app.commerce.config": "./src/commerce-extensibility-1/.generated/app.commerce.config.js",
+    "#telemetry": "./src/telemetry.js",
+    "#adapters/*": "./src/adapters/*.js",
+    "#lib/*": "./src/lib/*.js",
+    "#router/*": "./src/router/*.js",
+    "#src/*": "./src/commerce-extensibility-1/actions/*.js",
+    "#web/*": "./src/commerce-backend-ui-2/web-src/src/*",
+    "#web-actions/*": "./src/commerce-backend-ui-2/actions/*"
+  },
+  "scripts": {
+    "build:admin-ui": "NODE_ENV=production parcel build --target admin-ui --no-cache",
+    "postinstall": "npx aio-commerce-lib-app hooks postinstall"
+  },
+  "dependencies": {
+    "@adobe/aio-commerce-lib-admin-ui": "^1.1.0",
+    "@adobe/aio-commerce-lib-app": "^2.0.0",
+    "@adobe/aio-commerce-lib-config": "1.8.0",
+    "@adobe/aio-commerce-sdk": "^1.4.0",
+    "@adobe/aio-lib-core-logging": "^3.0.2",
+    "@adobe/aio-lib-state": "^5.3.1",
+    "@adobe/aio-lib-telemetry": "^1.0.0",
+    "@internationalized/date": "^3.12.4",
+    "@react-spectrum/s2": "^1.5.1",
+    "ajv": "^8.16.0",
+    "graphql-request": "^7.1.2",
+    "openwhisk": "^3.21.9",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.7",
+    "@babel/preset-react": "^7.29.7",
+    "@biomejs/biome": "2.5.13",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitest/coverage-istanbul": "^5.0.0",
+    "@vitest/coverage-v8": "^5.0.0",
+    "parcel": "^2.15.0",
+    "playwright": "^1.63.0",
+    "prettier": "3.9.6",
+    "ultracite": "7.11.1",
+    "vitest": "^5.0.0"
+  },
+  "engines": {
+    "node": "^24.0.0"
+  },
+  "@parcel/bundler-default": {
+    "manualSharedBundles": [
+      {
+        "assets": [
+          "**/@react-spectrum/s2/**",
+          "src/commerce-backend-ui-2/web-src/*.{js,jsx,ts,tsx}"
+        ],
+        "name": "s2-styles",
+        "types": [
+          "css"
+        ]
+      }
+    ]
+  },
+  "@parcel/resolver-default": {
+    "packageExports": true
+  },
+  "targets": {
+    "admin-ui": {
+      "context": "browser",
+      "includeNodeModules": true,
+      "distDir": "dist/commerce-backend-ui-2/web-prod",
+      "publicUrl": "/",
+      "source": "src/commerce-backend-ui-2/web-src/index.html",
+      "optimize": true,
+      "sourceMap": false,
+      "engines": {
+        "browsers": "last 2 Chrome versions, last 2 Safari versions, last 2 Firefox versions, last 2 Edge versions"
+      }
+    }
+  }
+}

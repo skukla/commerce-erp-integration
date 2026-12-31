@@ -1,0 +1,37 @@
+import { HTTP_INTERNAL_SERVER_ERROR } from "@adobe/aio-commerce-sdk/core/responses";
+
+import { withEventId } from "#lib/commerce-events";
+import { erp } from "#lib/erp";
+import { erpTold } from "#lib/erps";
+import { ownerParams } from "#lib/owner-params";
+
+async function sendData(params, data) {
+  try {
+    const sku = data.products?.[0]?.sku;
+    const to = sku ? await ownerParams(params, sku) : { params };
+    if (to.skip) {
+      return { message: to.skip, skipped: true, success: true };
+    }
+    const res = await erp.importRecords(to.params, {
+      ...data,
+      origin: withEventId(data.origin, params),
+    });
+    if (!res.ok) {
+      return {
+        message: res.data?.errorMessage || `ERP answered ${res.status}`,
+        statusCode: res.status,
+        success: false,
+      };
+    }
+    const told = await erpTold(params, to.ownerId);
+    return { success: true, ...(told ? { erp: told } : {}) };
+  } catch (error) {
+    return {
+      message: error.message,
+      statusCode: HTTP_INTERNAL_SERVER_ERROR,
+      success: false,
+    };
+  }
+}
+
+export { sendData };
